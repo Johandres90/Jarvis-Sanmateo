@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JARVIS — Núcleo Orquestador PDS (FUSM 01N25)</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>JARVIS · Núcleo Orquestador de Agentes</h1>
+      <p class="subtitle">Procesamiento Digital de Señales — Fundación Universitaria San Mateo (Grupo 01N25 · ID 8339845)</p>
+    </div>
+    <div class="badge-group">
+      <span id="healthBadge" class="badge badge-ok">Conectando...</span>
+      <span id="modeBadge" class="badge badge-info">Modo: local</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Tarjetas de Observabilidad -->
+    <section class="kpi-grid" aria-label="Indicadores de observabilidad">
+      <article class="kpi-card">
+        <span class="kpi-label">Agentes Integrados</span>
+        <strong id="kpiAgents" class="kpi-value">5</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Ejecuciones Totales</span>
+        <strong id="kpiExecutions" class="kpi-value">0</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Tasa de Éxito</span>
+        <strong id="kpiSuccessRate" class="kpi-value">0%</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Latencia Promedio / p95</span>
+        <strong id="kpiLatency" class="kpi-value">0 ms</strong>
+      </article>
+    </section>
+
+    <!-- Panel de Demostración en Vivo y Comandos -->
+    <section class="panel">
+      <h2>1. Demostración en Vivo y Enrutamiento JARVIS</h2>
+      <p class="hint">Ejecuta escenarios preconfigurados de PDS, envía comandos de texto o carga un archivo <code>.wav</code> para ver el flujo completo por las 4 capas.</p>
+
+      <div class="demo-buttons">
+        <button class="btn btn-primary" data-scenario="pipeline_noisy">Cadena Completa: Señal Ruidosa → Filtro FIR → FFT</button>
+        <button class="btn btn-secondary" data-scenario="quantization_compare" data-bits="4">Cuantización 4 bits (SQNR bajo)</button>
+        <button class="btn btn-secondary" data-scenario="quantization_compare" data-bits="12">Cuantización 12 bits (SQNR alto)</button>
+        <button class="btn btn-warn" data-scenario="degraded_nan">Señal Degradada (NaN + DC)</button>
+        <button class="btn btn-danger" data-scenario="error_nyquist">Caso de Error (Corte &gt; Nyquist)</button>
+        <button class="btn btn-outline" data-scenario="telemetry_audit">Auditoría y Telemetría</button>
+      </div>
+
+      <div class="input-row">
+        <input id="commandInput" type="text" placeholder="Escribe un comando para JARVIS (ej: Mostrar catálogo de agentes y estado del hub)..." />
+        <button id="sendCommandBtn" class="btn btn-primary">Enviar Comando</button>
+      </div>
+
+      <div class="wav-row">
+        <label for="wavFile"><strong>Analizar archivo WAV (PCM 8/16 bits):</strong></label>
+        <input id="wavFile" type="file" accept=".wav,audio/wav" />
+        <input id="wavCutoff" type="number" step="10" placeholder="Corte FIR opcional (Hz)" />
+        <button id="uploadWavBtn" class="btn btn-outline">Procesar WAV</button>
+      </div>
+    </section>
+
+    <!-- Resultados Consolidados y Gráficas -->
+    <section class="grid-2">
+      <article class="panel">
+        <h2>2. Señal en el Dominio del Tiempo</h2>
+        <canvas id="timeCanvas" width="600" height="240"></canvas>
+        <div class="legend">
+          <span class="dot dot-raw"></span> Señal de entrada / cruda
+          <span class="dot dot-out"></span> Señal procesada por JARVIS
+        </div>
+      </article>
+
+      <article class="panel">
+        <h2>3. Espectro de Frecuencia (FFT)</h2>
+        <canvas id="freqCanvas" width="600" height="240"></canvas>
+        <div class="legend">
+          <span class="dot dot-fft"></span> Magnitud espectral |X(f)| en Hz
+        </div>
+      </article>
+    </section>
+
+    <!-- Detalle de Respuesta Consolidada -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2>4. Respuesta Consolidada de Orquestación</h2>
+        <span id="lastStatusBadge" class="badge">Sin ejecuciones aún</span>
+      </div>
+      <div id="responseSummary" class="summary-box">Selecciona un escenario o envía un comando para inspeccionar el enrutamiento, métricas PDS y trazabilidad.</div>
+      <div id="warningsBox" class="warnings-box hidden"></div>
+      <pre id="responseJson" class="code-box">{}</pre>
+    </section>
+
+    <!-- Catálogo de Agentes y Bitácora -->
+    <section class="grid-2">
+      <article class="panel">
+        <h2>5. Catálogo de Agentes Centralizados</h2>
+        <div id="agentsList" class="agents-list">Cargando catálogo...</div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header">
+          <h2>6. Bitácora de Observabilidad (Últimas Trazas)</h2>
+          <button id="refreshTracesBtn" class="btn btn-small btn-outline">Actualizar</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Estado</th>
+                <th>Agentes</th>
+                <th>Latencia</th>
+                <th>Resumen</th>
+              </tr>
+            </thead>
+            <tbody id="tracesBody">
+              <tr><td colspan="4">Sin registros todavía.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

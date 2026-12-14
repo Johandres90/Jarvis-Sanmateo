@@ -1,0 +1,30 @@
+# Entornos virtuales y cachés de Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Secretos y configuración local
+.env
+.env.local
+.env.*.local
+
+# Datos generados en tiempo de ejecución (bitácoras y señales temporales)
+data/logs/*.db
+data/logs/*.db-journal
+data/logs/*.jsonl
+data/samples/*.wav
+data/samples/*.json
+
+# Editores y sistema operativo
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
