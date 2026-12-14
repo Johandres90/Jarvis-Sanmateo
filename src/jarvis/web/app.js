@@ -1,158 +1,170 @@
-// Lógica del Dashboard Interactivo de JARVIS (100% offline-ready sin dependencias externas)
+// HUD Holográfico J.A.R.V.I.S. conectado en tiempo real al servidor FastAPI + Web Speech + Web Audio API
+
+let voiceEnabled = true;
+let jarvisState = "idle";
+let audioEnergy = 0.1;
+let audioCtx = null;
+let micStream = null;
+let micAnalyser = null;
+let micDataTime = null;
+let micDataFreq = null;
+let micLiveActive = false;
+
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+let isRecognizing = false;
 
 async function fetchJson(url, options = {}) {
   const resp = await fetch(url, options);
-  if (!resp.ok) {
-    const errText = await resp.text();
-    throw new Error(`HTTP ${resp.status}: ${errText}`);
-  }
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}: ${await resp.text()}`);
   return resp.json();
 }
 
-function setStatusBadge(el, status) {
-  el.className = "badge";
-  if (status === "success") {
-    el.classList.add("badge-ok");
-    el.textContent = "ESTADO: ÉXITO";
-  } else if (status === "degraded") {
-    el.classList.add("badge-warn");
-    el.textContent = "ESTADO: DEGRADADO (RECUPERADO)";
-  } else {
-    el.classList.add("badge-error");
-    el.textContent = "ESTADO: ERROR CONTROLADO";
+function ensureAudioCtx() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
   }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
 }
 
-function drawTimeSeries(canvasId, rawSamples, outSamples) {
-  const canvas = document.getElementById(canvasId);
-  const ctx = canvas.getContext("2d");
-  const w = canvas.width;
-  const h = canvas.height;
-  ctx.clearRect(0, 0, w, h);
+function playHudBeep(freq = 900, duration = 0.08, type = "sine") {
+  if (!voiceEnabled) return;
+  const ctx = ensureAudioCtx();
+  if (!ctx) return;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, ctx.currentTime);
+  gain.gain.setValueAtTime(0.045, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start();
+  osc.stop(ctx.currentTime + duration);
+}
 
-  // Eje horizontal central
-  ctx.strokeStyle = "#334155";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(0, h / 2);
-  ctx.lineTo(w, h / 2);
-  ctx.stroke();
+function setState(state, pillText, reactorText = "TOCA PARA HABLAR") {
+  jarvisState = state;
+  const pill = document.getElementById("statePill");
+  pill.className = "state-pill";
+  if (state === "listening") pill.classList.add("listening");
+  else if (state === "speaking") pill.classList.add("speaking");
+  else if (state === "alert") pill.classList.add("alert");
+  else if (state === "warn") pill.classList.add("warn");
+  pill.textContent = pillText;
+  document.getElementById("reactorSub").textContent = reactorText;
+}
 
-  const allVals = [...(rawSamples || []), ...(outSamples || [])].filter(Number.isFinite);
-  if (allVals.length === 0) {
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "14px Segoe UI";
-    ctx.fillText("Sin señal temporal en esta ejecución.", 20, h / 2);
+function speakJarvis(text, finalState = "idle", finalPill = "EN LÍNEA") {
+  document.getElementById("voiceJarvis").textContent = text;
+  if (!voiceEnabled || !("speechSynthesis" in window)) {
+    setState(finalState, finalPill);
     return;
   }
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "es-ES";
+  u.rate = 1.04;
+  u.pitch = 0.92;
+  const voices = window.speechSynthesis.getVoices();
+  const pref = voices.find((v) => /^es/i.test(v.lang));
+  if (pref) u.voice = pref;
+  u.onstart = () => setState("speaking", "HABLANDO", "TRANSMITIENDO VOZ");
+  u.onend = () => setState(finalState, finalPill);
+  u.onerror = () => setState(finalState, finalPill);
+  window.speechSynthesis.speak(u);
+}
 
-  const maxAbs = Math.max(0.001, ...allVals.map((v) => Math.abs(v)));
-  const plotSeries = (samples, color, width) => {
-    if (!samples || samples.length < 2) return;
-    const limit = Math.min(samples.length, 250);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    for (let i = 0; i < limit; i++) {
-      const x = (i / (limit - 1)) * (w - 20) + 10;
-      const y = h / 2 - (samples[i] / maxAbs) * (h * 0.42);
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+function highlightAgents(activeIds, status) {
+  document.querySelectorAll(".agent-node").forEach((el) => {
+    el.className = "agent-node";
+    el.querySelector(".agent-badge").textContent = "STANDBY";
+  });
+  const cls = status === "error" ? "error" : status === "degraded" ? "warn" : "active";
+  const label = status === "error" ? "ERROR" : status === "degraded" ? "DEGRADED" : "ACTIVE";
+  (activeIds || []).forEach((id) => {
+    const el = document.getElementById(`node-${id}`);
+    if (el) {
+      el.classList.add(cls);
+      el.querySelector(".agent-badge").textContent = label;
+    }
+  });
+}
+
+function drawTimeScope(raw, out) {
+  const c = document.getElementById("timeScope");
+  const ctx = c.getContext("2d");
+  const w = c.width, h = c.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = "rgba(0, 240, 255, 0.1)";
+  ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+
+  const all = [...(raw || []), ...(out || [])].filter(Number.isFinite);
+  if (!all.length) return;
+  const maxA = Math.max(0.01, ...all.map(Math.abs));
+  const plot = (arr, color, lw) => {
+    if (!arr || arr.length < 2) return;
+    const lim = Math.min(arr.length, 240);
+    ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.beginPath();
+    for (let i = 0; i < lim; i++) {
+      const x = (i / (lim - 1)) * w;
+      const y = h / 2 - ((Number.isFinite(arr[i]) ? arr[i] : 0) / maxA) * (h * 0.41);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.stroke();
   };
-
-  plotSeries(rawSamples, "rgba(148, 163, 184, 0.55)", 1.5);
-  plotSeries(outSamples, "#38bdf8", 2.2);
+  plot(raw, "rgba(255, 174, 0, 0.45)", 1.3);
+  plot(out, "#00f0ff", 2.0);
 }
 
-function drawSpectrum(canvasId, freqs, mags) {
-  const canvas = document.getElementById(canvasId);
-  const ctx = canvas.getContext("2d");
-  const w = canvas.width;
-  const h = canvas.height;
+function drawFreqScope(freqs, mags, peakHz = 0) {
+  const c = document.getElementById("freqScope");
+  const ctx = c.getContext("2d");
+  const w = c.width, h = c.height;
   ctx.clearRect(0, 0, w, h);
-
-  if (!freqs || !mags || freqs.length === 0) {
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "14px Segoe UI";
-    ctx.fillText("Ejecuta un escenario con análisis espectral (FFT) para ver el espectro.", 20, h / 2);
-    return;
+  if (!freqs || !mags || !freqs.length) return;
+  const maxM = Math.max(0.01, ...mags);
+  const bw = Math.max(2, w / mags.length);
+  for (let i = 0; i < mags.length; i++) {
+    const bh = (mags[i] / maxM) * (h - 22);
+    const x = (i / mags.length) * w;
+    ctx.fillStyle = "#00f0ff";
+    ctx.fillRect(x, h - 14 - bh, bw - 0.5, bh);
   }
-
-  const maxMag = Math.max(0.001, ...mags);
-  const padBottom = 24;
-  const padTop = 14;
-  const plotH = h - padBottom - padTop;
-
-  ctx.strokeStyle = "#a78bfa";
-  ctx.fillStyle = "rgba(167, 139, 250, 0.25)";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  for (let i = 0; i < freqs.length; i++) {
-    const x = (i / Math.max(1, freqs.length - 1)) * (w - 20) + 10;
-    const y = h - padBottom - (mags[i] / maxMag) * plotH;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.stroke();
-
-  // Etiquetas de frecuencia mínima y máxima
-  ctx.fillStyle = "#94a3b8";
-  ctx.font = "12px Segoe UI";
-  ctx.fillText(`${freqs[0]} Hz`, 10, h - 6);
-  const maxF = freqs[freqs.length - 1];
-  ctx.fillText(`${maxF} Hz`, w - 70, h - 6);
+  ctx.fillStyle = "#6ea8ba"; ctx.font = "10px Consolas";
+  ctx.fillText("0 Hz", 4, h - 3);
+  ctx.fillText(`PICO ${peakHz.toFixed(1)} Hz`, w / 2 - 30, h - 3);
+  ctx.fillText(`${Math.round(freqs[freqs.length - 1])} Hz`, w - 46, h - 3);
 }
 
-function renderResponse(data) {
-  const badge = document.getElementById("lastStatusBadge");
-  setStatusBadge(badge, data.status);
+function renderBackendResponse(data) {
+  highlightAgents(data.executed_agents, data.status);
+  const st = data.status === "error" ? "alert" : data.status === "degraded" ? "warn" : "idle";
+  const pill = data.status === "error" ? "ERROR CONTENIDO" : data.status === "degraded" ? "DEGRADADO" : "EN LÍNEA";
+  playHudBeep(data.status === "error" ? 300 : 960, 0.09);
 
-  document.getElementById("responseSummary").textContent =
-    `[${data.routing_mode}] (${data.total_latency_ms} ms) — ${data.summary}`;
-
-  const warnBox = document.getElementById("warningsBox");
-  if (data.warnings && data.warnings.length > 0) {
-    warnBox.classList.remove("hidden");
-    warnBox.innerHTML = "<strong>Advertencias detectadas:</strong><br/>• " + data.warnings.join("<br/>• ");
-  } else {
-    warnBox.classList.add("hidden");
-    warnBox.textContent = "";
-  }
-
-  // Ocultar arrays largos de muestras en el JSON para lectura limpia en clase
-  const compact = structuredClone(data);
-  if (compact.final_signal && compact.final_signal.samples) {
-    compact.final_signal.samples = `[${compact.final_signal.samples.length} muestras omitidas en vista JSON]`;
-  }
-  delete compact.demo_raw_input_preview;
-  if (compact.agent_results) {
-    compact.agent_results.forEach((r) => {
-      if (r.signal && r.signal.samples) {
-        r.signal.samples = `[${r.signal.samples.length} muestras]`;
-      }
-    });
-  }
-  document.getElementById("responseJson").textContent = JSON.stringify(compact, null, 2);
-
-  // Gráfica en el tiempo
   const outSamples = data.final_signal ? data.final_signal.samples : null;
-  drawTimeSeries("timeCanvas", data.demo_raw_input_preview || null, outSamples);
+  drawTimeScope(data.demo_raw_input_preview || null, outSamples);
+  if (data.final_signal) {
+    document.getElementById("timeMetric").textContent = `fs=${data.final_signal.sample_rate_hz} Hz · ${data.total_latency_ms} ms`;
+  }
 
-  // Gráfica FFT si el agente espectral participó
-  const spectralRes = (data.agent_results || []).find(
+  const spec = (data.agent_results || []).find(
     (r) => r.agent_id === "spectral_analysis_agent" && r.data && r.data.spectrum_frequencies_hz
   );
-  if (spectralRes) {
-    drawSpectrum(
-      "freqCanvas",
-      spectralRes.data.spectrum_frequencies_hz,
-      spectralRes.data.spectrum_magnitudes
-    );
+  if (spec) {
+    const dom = spec.metrics ? spec.metrics.dominant_frequency_hz || 0 : 0;
+    drawFreqScope(spec.data.spectrum_frequencies_hz, spec.data.spectrum_magnitudes, dom);
+    document.getElementById("freqMetric").textContent = `PICO: ${dom} Hz`;
   } else {
-    drawSpectrum("freqCanvas", null, null);
+    drawFreqScope(null, null, 0);
+    document.getElementById("freqMetric").textContent = data.status === "error" ? "BLOQUEADO" : "--";
   }
+
+  const spoken = data.summary.replace(/\[[^\]]+\]\s*/g, "").slice(0, 260);
+  speakJarvis(spoken, st, pill);
 }
 
 async function refreshObservability() {
@@ -160,117 +172,229 @@ async function refreshObservability() {
     fetchJson("/api/metrics"),
     fetchJson("/api/traces?limit=12"),
   ]);
-
   document.getElementById("kpiExecutions").textContent = metrics.total_executions;
   document.getElementById("kpiSuccessRate").textContent = `${metrics.success_rate_pct}%`;
-  document.getElementById("kpiLatency").textContent =
-    `${metrics.avg_latency_ms} ms / p95: ${metrics.p95_latency_ms} ms`;
+  document.getElementById("kpiLatency").textContent = `${metrics.avg_latency_ms} ms`;
+  document.getElementById("kpiP95").textContent = `${metrics.p95_latency_ms} ms`;
 
-  const tbody = document.getElementById("tracesBody");
-  if (!tracesResp.traces || tracesResp.traces.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="4">Sin registros todavía.</td></tr>';
+  const log = document.getElementById("traceLog");
+  if (!tracesResp.traces.length) {
+    log.innerHTML = '<div class="trace-item">Sin trazas registradas aún.</div>';
     return;
   }
-
-  tbody.innerHTML = tracesResp.traces
+  log.innerHTML = tracesResp.traces
     .map((t) => {
-      const cls = t.status === "success" ? "badge-ok" : t.status === "degraded" ? "badge-warn" : "badge-error";
-      const agents = t.executed_agents.length ? t.executed_agents.join(" → ") : "Rechazado en Ingesta";
-      const shortSummary = t.summary.length > 110 ? t.summary.slice(0, 110) + "..." : t.summary;
-      return `<tr>
-        <td><span class="badge ${cls}">${t.status}</span></td>
-        <td>${agents}</td>
-        <td>${t.total_latency_ms} ms</td>
-        <td>${shortSummary}</td>
-      </tr>`;
+      const cls = t.status === "error" ? " error" : t.status === "degraded" ? " warn" : "";
+      const ag = t.executed_agents.length ? t.executed_agents.join(" → ") : "Ingesta";
+      return `<div class="trace-item${cls}">
+        <div class="trace-meta">[${t.status.toUpperCase()}] · ${t.total_latency_ms} ms · ${ag}</div>
+        ${t.summary.slice(0, 120)}
+      </div>`;
     })
     .join("");
 }
 
-async function loadInitialState() {
-  const [health, agentsResp] = await Promise.all([
-    fetchJson("/api/health"),
-    fetchJson("/api/agents"),
-  ]);
-
-  document.getElementById("healthBadge").textContent = "JARVIS Activo";
-  document.getElementById("modeBadge").textContent = `Modo: ${health.orchestrator_mode}`;
-  document.getElementById("kpiAgents").textContent = agentsResp.count;
-
-  const list = document.getElementById("agentsList");
-  list.innerHTML = agentsResp.agents
-    .map(
-      (a) => `<div class="agent-card">
-        <h3>${a.name} <span class="badge badge-info">v${a.version}</span></h3>
-        <div class="agent-meta">ID: <code>${a.agent_id}</code> · Dominio: ${a.signal_domain}</div>
-        <p class="agent-role">${a.role}</p>
-      </div>`
-    )
-    .join("");
-
+async function runDemo(scenario, bits = 4) {
+  if (micLiveActive) toggleLiveMicDSP();
+  const data = await fetchJson(`/api/demo/${scenario}?bits=${bits}`, { method: "POST" });
+  renderBackendResponse(data);
   await refreshObservability();
 }
 
-// Eventos de botones demo
-document.querySelectorAll("[data-scenario]").forEach((btn) => {
-  btn.addEventListener("click", async () => {
-    const scenario = btn.getAttribute("data-scenario");
-    const bits = btn.getAttribute("data-bits") || "4";
-    try {
-      const res = await fetchJson(`/api/demo/${scenario}?bits=${bits}`, { method: "POST" });
-      renderResponse(res);
-      await refreshObservability();
-    } catch (err) {
-      alert("Error ejecutando escenario: " + err.message);
-    }
-  });
-});
-
-// Envío de comando textual libre
-document.getElementById("sendCommandBtn").addEventListener("click", async () => {
-  const text = document.getElementById("commandInput").value.trim();
+async function sendTextCommand(text) {
   if (!text) return;
-  try {
-    const res = await fetchJson("/api/orchestrate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        session_id: "demo-clase-01n25",
-        modality: "text_command",
-        text,
-      }),
-    });
-    renderResponse(res);
-    await refreshObservability();
-  } catch (err) {
-    alert("Error enviando comando: " + err.message);
-  }
-});
+  document.getElementById("voiceUser").textContent = `> USUARIO: "${text}"`;
+  const low = text.toLowerCase();
+  if (low.includes("error") || low.includes("nyquist")) return runDemo("error_nyquist");
+  if (low.includes("degrad") || low.includes("nan")) return runDemo("degraded_nan");
+  if (low.includes("12 bit") || low.includes("doce")) return runDemo("quantization_compare", 12);
+  if (low.includes("cuantiz") || low.includes("4 bit")) return runDemo("quantization_compare", 4);
+  if (low.includes("filtr") || low.includes("ruido") || low.includes("cadena")) return runDemo("pipeline_noisy");
 
-// Carga de archivo WAV
-document.getElementById("uploadWavBtn").addEventListener("click", async () => {
-  const fileInput = document.getElementById("wavFile");
-  if (!fileInput.files || fileInput.files.length === 0) {
-    alert("Selecciona un archivo .wav primero.");
+  const data = await fetchJson("/api/orchestrate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ session_id: "hud-voice-session", modality: "text_command", text }),
+  });
+  renderBackendResponse(data);
+  await refreshObservability();
+}
+
+function toggleVoiceCommand() {
+  if (!SpeechRecognition) {
+    speakJarvis("Su navegador no soporta reconocimiento de voz. Use Chrome o Edge.", "warn", "SIN SPEECH");
     return;
   }
-  const form = new FormData();
-  form.append("file", fileInput.files[0]);
-  const cutoff = document.getElementById("wavCutoff").value.trim();
-  if (cutoff) form.append("cutoff_hz", cutoff);
+  if (isRecognizing) { recognition.stop(); return; }
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  recognition = new SpeechRecognition();
+  recognition.lang = "es-CO";
+  recognition.interimResults = true;
+  recognition.onstart = () => {
+    isRecognizing = true;
+    document.getElementById("talkBtn").classList.add("active");
+    playHudBeep(1160, 0.08);
+    setState("listening", "ESCUCHANDO", "ESCUCHANDO VOZ...");
+  };
+  recognition.onresult = (e) => {
+    let tr = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) tr += e.results[i][0].transcript;
+    document.getElementById("voiceUser").textContent = `> USUARIO: "${tr.trim()}"`;
+    if (e.results[e.results.length - 1].isFinal) sendTextCommand(tr.trim());
+  };
+  recognition.onend = () => {
+    isRecognizing = false;
+    document.getElementById("talkBtn").classList.remove("active");
+    if (jarvisState === "listening") setState("idle", "EN LÍNEA");
+  };
+  recognition.start();
+}
 
-  try {
-    const res = await fetchJson("/api/upload-wav", { method: "POST", body: form });
-    renderResponse(res);
-    await refreshObservability();
-  } catch (err) {
-    alert("Error procesando WAV: " + err.message);
+async function toggleLiveMicDSP() {
+  const btn = document.getElementById("micDspBtn");
+  if (micLiveActive) {
+    micLiveActive = false;
+    if (micStream) micStream.getTracks().forEach((t) => t.stop());
+    btn.classList.remove("active");
+    btn.textContent = "◈ ESCÁNER FFT DE MI VOZ";
+    setState("idle", "EN LÍNEA");
+    return;
   }
+  try {
+    const ctx = ensureAudioCtx();
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const src = ctx.createMediaStreamSource(micStream);
+    micAnalyser = ctx.createAnalyser();
+    micAnalyser.fftSize = 1024;
+    src.connect(micAnalyser);
+    micDataTime = new Float32Array(micAnalyser.fftSize);
+    micDataFreq = new Uint8Array(micAnalyser.frequencyBinCount);
+    micLiveActive = true;
+    btn.classList.add("active");
+    btn.textContent = "◈ DETENER ESCÁNER VOZ";
+    highlightAgents(["signal_conditioning_agent", "spectral_analysis_agent"], "success");
+    speakJarvis("Escáner espectral de voz activado en vivo.", "listening", "FFT EN VIVO");
+  } catch (err) {
+    speakJarvis("No se pudo acceder al micrófono.", "alert", "SIN MICRÓFONO");
+  }
+}
+
+async function initHud() {
+  const [health, agentsResp] = await Promise.all([fetchJson("/api/health"), fetchJson("/api/agents")]);
+  document.getElementById("healthBadge").textContent = "FASTAPI: ACTIVO";
+  document.getElementById("modeBadge").textContent = `MODO: ${health.orchestrator_mode.toUpperCase()}`;
+  document.getElementById("agentsCountLabel").textContent = `${agentsResp.count} ACTIVOS`;
+
+  document.getElementById("agentsContainer").innerHTML = agentsResp.agents
+    .map((a, idx) => `<div id="node-${a.agent_id}" class="agent-node">
+      <div class="agent-head">
+        <span class="agent-name">0${idx + 1} · ${a.name.replace("Agente de ", "")}</span>
+        <span class="agent-badge">STANDBY</span>
+      </div>
+      <div class="agent-desc">${a.role}</div>
+    </div>`)
+    .join("");
+  await refreshObservability();
+}
+
+// Eventos UI
+document.getElementById("reactorTrigger").addEventListener("click", toggleVoiceCommand);
+document.getElementById("talkBtn").addEventListener("click", toggleVoiceCommand);
+document.getElementById("micDspBtn").addEventListener("click", toggleLiveMicDSP);
+document.getElementById("stopBtn").addEventListener("click", () => {
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  if (recognition && isRecognizing) recognition.stop();
+  if (micLiveActive) toggleLiveMicDSP();
+  setState("idle", "EN ESPERA");
+});
+document.getElementById("muteToggleBtn").addEventListener("click", () => {
+  voiceEnabled = !voiceEnabled;
+  document.getElementById("muteToggleBtn").textContent = voiceEnabled ? "VOZ: ACTIVA" : "VOZ: SILENCIADA";
+  if (!voiceEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
+});
+document.getElementById("sendCommandBtn").addEventListener("click", () => {
+  const inp = document.getElementById("commandInput");
+  sendTextCommand(inp.value.trim());
+  inp.value = "";
+});
+document.getElementById("commandInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") document.getElementById("sendCommandBtn").click();
+});
+document.querySelectorAll("[data-scenario]").forEach((btn) => {
+  btn.addEventListener("click", () => runDemo(btn.dataset.scenario, btn.dataset.bits || 4));
+});
+document.getElementById("uploadWavBtn").addEventListener("click", async () => {
+  const f = document.getElementById("wavFile");
+  if (!f.files || !f.files.length) return alert("Selecciona un archivo .wav");
+  const form = new FormData();
+  form.append("file", f.files[0]);
+  const cut = document.getElementById("wavCutoff").value.trim();
+  if (cut) form.append("cutoff_hz", cut);
+  const data = await fetchJson("/api/upload-wav", { method: "POST", body: form });
+  renderBackendResponse(data);
+  await refreshObservability();
 });
 
-document.getElementById("refreshTracesBtn").addEventListener("click", refreshObservability);
+// Animación 60 FPS del reactor holográfico
+const rCanvas = document.getElementById("reactorCanvas");
+const rCtx = rCanvas.getContext("2d");
+let angle = 0;
+function renderLoop() {
+  angle += 0.015;
+  if (micLiveActive && micAnalyser) {
+    micAnalyser.getFloatTimeDomainData(micDataTime);
+    micAnalyser.getByteFrequencyData(micDataFreq);
+    let rms = 0;
+    for (let i = 0; i < micDataTime.length; i++) rms += micDataTime[i] * micDataTime[i];
+    audioEnergy = Math.min(1.0, 0.12 + Math.sqrt(rms / micDataTime.length) * 5.2);
+    const sub = [];
+    for (let i = 0; i < micDataTime.length; i += 6) sub.push(micDataTime[i]);
+    drawTimeScope(null, sub);
+    const freqs = [], mags = [];
+    let maxIdx = 1;
+    for (let i = 0; i < 96; i++) {
+      freqs.push((i * audioCtx.sampleRate) / micAnalyser.fftSize);
+      mags.push(micDataFreq[i] / 255);
+      if (i > 1 && mags[i] > mags[maxIdx]) maxIdx = i;
+    }
+    drawFreqScope(freqs, mags, freqs[maxIdx] || 0);
+  } else {
+    const t = jarvisState === "speaking" ? 0.36 + 0.24 * Math.abs(Math.sin(angle * 7.5)) :
+              jarvisState === "listening" ? 0.28 + 0.18 * Math.abs(Math.sin(angle * 4.5)) : 0.12;
+    audioEnergy += (t - audioEnergy) * 0.18;
+  }
 
-loadInitialState().catch((err) => {
-  document.getElementById("healthBadge").textContent = "Error de conexión";
-  console.error(err);
-});
+  const w = rCanvas.width, h = rCanvas.height, cx = w / 2, cy = h / 2;
+  rCtx.clearRect(0, 0, w, h);
+  const primary = jarvisState === "alert" ? "#ff2e55" : jarvisState === "warn" ? "#ffae00" :
+                  jarvisState === "listening" ? "#00ff9d" : "#00f0ff";
+
+  const g = rCtx.createRadialGradient(cx, cy, 18, cx, cy, 145);
+  g.addColorStop(0, primary + "55"); g.addColorStop(0.55, primary + "18"); g.addColorStop(1, "transparent");
+  rCtx.fillStyle = g; rCtx.beginPath(); rCtx.arc(cx, cy, 145, 0, Math.PI * 2); rCtx.fill();
+
+  rCtx.save(); rCtx.translate(cx, cy); rCtx.rotate(angle * 0.6); rCtx.strokeStyle = primary; rCtx.lineWidth = 2.2;
+  for (let i = 0; i < 12; i++) {
+    rCtx.beginPath(); rCtx.arc(0, 0, 130 + audioEnergy * 8, i * (Math.PI / 6), i * (Math.PI / 6) + 0.32); rCtx.stroke();
+  }
+  rCtx.restore();
+
+  rCtx.save(); rCtx.translate(cx, cy); rCtx.rotate(-angle * 1.1);
+  for (let i = 0; i < 48; i++) {
+    const a = (i / 48) * Math.PI * 2;
+    const mod = 8 + audioEnergy * 34 * (0.4 + 0.6 * Math.abs(Math.sin(angle * 5 + i * 0.7)));
+    rCtx.strokeStyle = i % 3 === 0 ? primary : primary + "66"; rCtx.lineWidth = 2;
+    rCtx.beginPath(); rCtx.moveTo(Math.cos(a) * 92, Math.sin(a) * 92); rCtx.lineTo(Math.cos(a) * (92 + mod), Math.sin(a) * (92 + mod)); rCtx.stroke();
+  }
+  rCtx.restore();
+
+  rCtx.save(); rCtx.translate(cx, cy); rCtx.rotate(angle * 1.9); rCtx.strokeStyle = "#fff";
+  rCtx.shadowColor = primary; rCtx.shadowBlur = 16; rCtx.lineWidth = 2.5; rCtx.setLineDash([28, 12, 8, 12]);
+  rCtx.beginPath(); rCtx.arc(0, 0, 74 + audioEnergy * 5, 0, Math.PI * 2); rCtx.stroke(); rCtx.restore();
+
+  document.getElementById("clockHud").textContent = new Date().toLocaleTimeString("es-CO", { hour12: false });
+  requestAnimationFrame(renderLoop);
+}
+
+renderLoop();
+initHud().catch(console.error);

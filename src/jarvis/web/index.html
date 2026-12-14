@@ -3,130 +3,131 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JARVIS — Núcleo Orquestador PDS (FUSM 01N25)</title>
+  <title>J.A.R.V.I.S. · Núcleo Holográfico de Voz y PDS (Local FastAPI)</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div>
-      <h1>JARVIS · Núcleo Orquestador de Agentes</h1>
-      <p class="subtitle">Procesamiento Digital de Señales — Fundación Universitaria San Mateo (Grupo 01N25 · ID 8339845)</p>
-    </div>
-    <div class="badge-group">
-      <span id="healthBadge" class="badge badge-ok">Conectando...</span>
-      <span id="modeBadge" class="badge badge-info">Modo: local</span>
-    </div>
-  </header>
-
-  <main class="container">
-    <!-- Tarjetas de Observabilidad -->
-    <section class="kpi-grid" aria-label="Indicadores de observabilidad">
-      <article class="kpi-card">
-        <span class="kpi-label">Agentes Integrados</span>
-        <strong id="kpiAgents" class="kpi-value">5</strong>
-      </article>
-      <article class="kpi-card">
-        <span class="kpi-label">Ejecuciones Totales</span>
-        <strong id="kpiExecutions" class="kpi-value">0</strong>
-      </article>
-      <article class="kpi-card">
-        <span class="kpi-label">Tasa de Éxito</span>
-        <strong id="kpiSuccessRate" class="kpi-value">0%</strong>
-      </article>
-      <article class="kpi-card">
-        <span class="kpi-label">Latencia Promedio / p95</span>
-        <strong id="kpiLatency" class="kpi-value">0 ms</strong>
-      </article>
-    </section>
-
-    <!-- Panel de Demostración en Vivo y Comandos -->
-    <section class="panel">
-      <h2>1. Demostración en Vivo y Enrutamiento JARVIS</h2>
-      <p class="hint">Ejecuta escenarios preconfigurados de PDS, envía comandos de texto o carga un archivo <code>.wav</code> para ver el flujo completo por las 4 capas.</p>
-
-      <div class="demo-buttons">
-        <button class="btn btn-primary" data-scenario="pipeline_noisy">Cadena Completa: Señal Ruidosa → Filtro FIR → FFT</button>
-        <button class="btn btn-secondary" data-scenario="quantization_compare" data-bits="4">Cuantización 4 bits (SQNR bajo)</button>
-        <button class="btn btn-secondary" data-scenario="quantization_compare" data-bits="12">Cuantización 12 bits (SQNR alto)</button>
-        <button class="btn btn-warn" data-scenario="degraded_nan">Señal Degradada (NaN + DC)</button>
-        <button class="btn btn-danger" data-scenario="error_nyquist">Caso de Error (Corte &gt; Nyquist)</button>
-        <button class="btn btn-outline" data-scenario="telemetry_audit">Auditoría y Telemetría</button>
-      </div>
-
-      <div class="input-row">
-        <input id="commandInput" type="text" placeholder="Escribe un comando para JARVIS (ej: Mostrar catálogo de agentes y estado del hub)..." />
-        <button id="sendCommandBtn" class="btn btn-primary">Enviar Comando</button>
-      </div>
-
-      <div class="wav-row">
-        <label for="wavFile"><strong>Analizar archivo WAV (PCM 8/16 bits):</strong></label>
-        <input id="wavFile" type="file" accept=".wav,audio/wav" />
-        <input id="wavCutoff" type="number" step="10" placeholder="Corte FIR opcional (Hz)" />
-        <button id="uploadWavBtn" class="btn btn-outline">Procesar WAV</button>
-      </div>
-    </section>
-
-    <!-- Resultados Consolidados y Gráficas -->
-    <section class="grid-2">
-      <article class="panel">
-        <h2>2. Señal en el Dominio del Tiempo</h2>
-        <canvas id="timeCanvas" width="600" height="240"></canvas>
-        <div class="legend">
-          <span class="dot dot-raw"></span> Señal de entrada / cruda
-          <span class="dot dot-out"></span> Señal procesada por JARVIS
+  <div class="hud-shell">
+    <header class="hud-header">
+      <div class="brand-wrap">
+        <div class="pulse-dot"></div>
+        <div>
+          <h1 class="brand-title">J.A.R.V.I.S. // MARK VII</h1>
+          <div class="brand-sub">SERVIDOR FASTAPI ACTIVO · PROCESAMIENTO DIGITAL DE SEÑALES · FUSM 01N25</div>
         </div>
-      </article>
-
-      <article class="panel">
-        <h2>3. Espectro de Frecuencia (FFT)</h2>
-        <canvas id="freqCanvas" width="600" height="240"></canvas>
-        <div class="legend">
-          <span class="dot dot-fft"></span> Magnitud espectral |X(f)| en Hz
-        </div>
-      </article>
-    </section>
-
-    <!-- Detalle de Respuesta Consolidada -->
-    <section class="panel">
-      <div class="panel-header">
-        <h2>4. Respuesta Consolidada de Orquestación</h2>
-        <span id="lastStatusBadge" class="badge">Sin ejecuciones aún</span>
       </div>
-      <div id="responseSummary" class="summary-box">Selecciona un escenario o envía un comando para inspeccionar el enrutamiento, métricas PDS y trazabilidad.</div>
-      <div id="warningsBox" class="warnings-box hidden"></div>
-      <pre id="responseJson" class="code-box">{}</pre>
-    </section>
+      <div class="header-actions">
+        <span id="healthBadge" class="hud-chip">CONECTANDO...</span>
+        <span id="modeBadge" class="hud-chip">MODO: LOCAL</span>
+        <button id="muteToggleBtn" class="hud-chip amber">VOZ: ACTIVA</button>
+      </div>
+    </header>
 
-    <!-- Catálogo de Agentes y Bitácora -->
-    <section class="grid-2">
-      <article class="panel">
-        <h2>5. Catálogo de Agentes Centralizados</h2>
-        <div id="agentsList" class="agents-list">Cargando catálogo...</div>
-      </article>
+    <main class="hud-grid">
+      <!-- COLUMNA IZQUIERDA: 5 AGENTES PDS REALES -->
+      <aside class="hud-panel">
+        <h2 class="panel-title">CAPA 3 · AGENTES PDS <span id="agentsCountLabel" class="code">5 ACTIVOS</span></h2>
+        <div id="agentsContainer" class="agents-stack"></div>
 
-      <article class="panel">
-        <div class="panel-header">
-          <h2>6. Bitácora de Observabilidad (Últimas Trazas)</h2>
-          <button id="refreshTracesBtn" class="btn btn-small btn-outline">Actualizar</button>
+        <div class="mini-kpis">
+          <div class="mini-kpi"><span>EJECUCIONES</span><strong id="kpiExecutions">0</strong></div>
+          <div class="mini-kpi"><span>ÉXITO</span><strong id="kpiSuccessRate">0%</strong></div>
+          <div class="mini-kpi"><span>LATENCIA MEDIA</span><strong id="kpiLatency">0 ms</strong></div>
+          <div class="mini-kpi"><span>PERCENTIL 95</span><strong id="kpiP95">0 ms</strong></div>
         </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Estado</th>
-                <th>Agentes</th>
-                <th>Latencia</th>
-                <th>Resumen</th>
-              </tr>
-            </thead>
-            <tbody id="tracesBody">
-              <tr><td colspan="4">Sin registros todavía.</td></tr>
-            </tbody>
-          </table>
+      </aside>
+
+      <!-- COLUMNA CENTRAL: NÚCLEO HOLOGRÁFICO + VOZ + COMANDOS -->
+      <section class="hud-panel core-stage">
+        <div class="core-status-bar">
+          <span>BACKEND: <strong>FASTAPI + NUMPY</strong></span>
+          <span id="statePill" class="state-pill">EN ESPERA</span>
+          <span id="clockHud">00:00:00</span>
         </div>
-      </article>
-    </section>
-  </main>
+
+        <div class="reactor-container" id="reactorTrigger" title="Haz clic para hablar con J.A.R.V.I.S.">
+          <canvas id="reactorCanvas" width="310" height="310"></canvas>
+          <div class="reactor-center-label">
+            <div class="title">J.A.R.V.I.S.</div>
+            <div id="reactorSub" class="sub">TOCA PARA HABLAR</div>
+          </div>
+        </div>
+
+        <div class="voice-feed">
+          <div id="voiceUser" class="voice-user">&gt; SISTEMA CONECTADO AL BACKEND PYTHON. HABLA O ELIGE UN PROTOCOLO.</div>
+          <div id="voiceJarvis" class="voice-jarvis">Bienvenido, señor. Núcleo JARVIS conectado al servidor FastAPI con los cinco agentes de procesamiento digital de señales en línea.</div>
+        </div>
+
+        <div class="voice-controls">
+          <button id="talkBtn" class="btn-hud">● HABLAR CON JARVIS</button>
+          <button id="micDspBtn" class="btn-hud amber">◈ ESCÁNER FFT DE MI VOZ</button>
+          <button id="stopBtn" class="btn-hud danger">■ SILENCIAR</button>
+        </div>
+
+        <div class="cmd-bar">
+          <input id="commandInput" type="text" placeholder="Dicta o escribe un comando para el orquestador JARVIS..." />
+          <button id="sendCommandBtn" class="btn-hud">EJECUTAR</button>
+        </div>
+
+        <div class="triggers-grid">
+          <button class="trigger-btn" data-scenario="pipeline_noisy">
+            [01] CADENA RUIDOSA
+            <span>Acond. → FIR 90Hz → FFT</span>
+          </button>
+          <button class="trigger-btn" data-scenario="quantization_compare" data-bits="4">
+            [02] CUANTIZAR 4 BITS
+            <span>SQNR bajo · 16 niveles</span>
+          </button>
+          <button class="trigger-btn" data-scenario="quantization_compare" data-bits="12">
+            [03] CUANTIZAR 12 BITS
+            <span>SQNR 74 dB · 4096 niveles</span>
+          </button>
+          <button class="trigger-btn" data-scenario="degraded_nan">
+            [04] SEÑAL DEGRADADA
+            <span>Reparación 12 NaN + DC</span>
+          </button>
+          <button class="trigger-btn" data-scenario="error_nyquist">
+            [05] ERROR NYQUIST
+            <span>Corte 650Hz &gt; fs/2</span>
+          </button>
+          <button class="trigger-btn" data-scenario="telemetry_audit">
+            [06] AUDITORÍA HUB
+            <span>Consulta SQLite real</span>
+          </button>
+        </div>
+
+        <div class="wav-bar">
+          <input id="wavFile" type="file" accept=".wav,audio/wav" />
+          <input id="wavCutoff" type="number" step="10" placeholder="Corte FIR Hz (opc.)" />
+          <button id="uploadWavBtn" class="btn-hud amber">PROCESAR WAV</button>
+        </div>
+      </section>
+
+      <!-- COLUMNA DERECHA: OSCILOSCOPIO + FFT + BITÁCORA REAL SQLITE -->
+      <aside class="hud-panel">
+        <h2 class="panel-title">TELEMETRÍA DE SEÑAL <span class="code">EN TIEMPO REAL</span></h2>
+
+        <div class="scope-box">
+          <div class="scope-head">
+            <span>DOMINIO DEL TIEMPO x[n]</span>
+            <strong id="timeMetric">fs = 1000 Hz</strong>
+          </div>
+          <canvas id="timeScope" class="scope" width="360" height="138"></canvas>
+        </div>
+
+        <div class="scope-box">
+          <div class="scope-head">
+            <span>ESPECTRO FFT |X(f)|</span>
+            <strong id="freqMetric">PICO: -- Hz</strong>
+          </div>
+          <canvas id="freqScope" class="scope" width="360" height="138"></canvas>
+        </div>
+
+        <h2 class="panel-title">CAPA 4 · BITÁCORA SQLITE <span class="code">TRAZAS LIVE</span></h2>
+        <div id="traceLog" class="trace-log">Cargando trazas de observabilidad...</div>
+      </aside>
+    </main>
+  </div>
 
   <script src="/static/app.js"></script>
 </body>

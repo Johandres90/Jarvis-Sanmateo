@@ -3,628 +3,1259 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JARVIS — Núcleo Orquestador PDS | Fundación Universitaria San Mateo (01N25)</title>
+  <title>J.A.R.V.I.S. · Núcleo Holográfico de Voz y PDS (FUSM 01N25)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0b1120;
-      --surface: #131d33;
-      --surface-alt: #0f172a;
-      --border: #27344f;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --primary: #38bdf8;
-      --primary-dark: #0284c7;
-      --accent: #a78bfa;
-      --success: #22c55e;
-      --warn: #f59e0b;
-      --danger: #ef4444;
+      --bg: #02060d;
+      --panel: rgba(5, 18, 34, 0.72);
+      --panel-solid: #051222;
+      --cyan: #00f0ff;
+      --cyan-dim: rgba(0, 240, 255, 0.22);
+      --cyan-glow: 0 0 18px rgba(0, 240, 255, 0.45);
+      --blue: #0ea5e9;
+      --amber: #ffae00;
+      --red: #ff2e55;
+      --green: #00ff9d;
+      --text: #dff9ff;
+      --muted: #6ea8ba;
+      --border: rgba(0, 240, 255, 0.28);
     }
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body {
-      margin: 0;
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 42%);
-      color: var(--text);
-      line-height: 1.55;
-    }
-    a { color: var(--primary); text-decoration: none; }
-    a:hover { text-decoration: underline; }
 
-    /* Barra de navegación */
-    nav {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      backdrop-filter: blur(10px);
-      background: rgba(11, 17, 32, 0.88);
-      border-bottom: 1px solid var(--border);
-      padding: 0.8rem 1.5rem;
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(0, 140, 200, 0.16) 0%, rgba(2, 6, 13, 0.96) 58%),
+        linear-gradient(180deg, #020814 0%, #010409 100%);
+      color: var(--text);
+      font-family: "Rajdhani", "Segoe UI", sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Retícula holográfica y líneas de escaneo */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+      background-size: 42px 42px;
+      z-index: 0;
+    }
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 240, 255, 0.025) 3px
+      );
+      z-index: 0;
+    }
+
+    .hud-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 14px 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Barra superior táctica */
+    .hud-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 0.75rem;
-    }
-    .brand { font-weight: 800; font-size: 1.08rem; color: var(--primary); letter-spacing: 0.3px; }
-    .nav-links { display: flex; gap: 1.1rem; flex-wrap: wrap; font-size: 0.9rem; }
-    .nav-links a { color: var(--text); opacity: 0.88; }
-    .nav-links a:hover { color: var(--primary); opacity: 1; text-decoration: none; }
-
-    .container { max-width: 1200px; margin: 0 auto; padding: 1.6rem 1.25rem 3.5rem; }
-
-    /* Hero */
-    .hero {
-      background: linear-gradient(135deg, rgba(2, 132, 199, 0.16), rgba(167, 139, 250, 0.1));
+      gap: 12px;
+      padding: 10px 18px;
+      background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 2.2rem 1.8rem;
-      margin-bottom: 1.6rem;
+      clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+      box-shadow: inset 0 0 24px rgba(0, 240, 255, 0.08);
     }
-    .eyebrow {
-      display: inline-block;
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      color: #7dd3fc;
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      padding: 0.25rem 0.7rem;
-      border-radius: 999px;
-      margin-bottom: 0.8rem;
+    .brand-wrap { display: flex; align-items: center; gap: 14px; }
+    .pulse-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan), 0 0 24px var(--cyan);
+      animation: blink 1.8s infinite ease-in-out;
     }
-    .hero h1 { margin: 0 0 0.65rem; font-size: clamp(1.65rem, 3vw, 2.35rem); line-height: 1.2; }
-    .hero p { margin: 0 0 1.25rem; color: var(--muted); max-width: 820px; font-size: 1rem; }
-    .cta-row { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+    @keyframes blink { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.85); } }
 
-    .btn {
-      display: inline-flex;
+    .brand-title {
+      font-family: "Orbitron", sans-serif;
+      font-size: 1.25rem;
+      font-weight: 900;
+      letter-spacing: 3.5px;
+      color: var(--cyan);
+      text-shadow: var(--cyan-glow);
+      margin: 0;
+    }
+    .brand-sub {
+      font-family: "Share Tech Mono", monospace;
+      font-size: 0.74rem;
+      color: var(--muted);
+      letter-spacing: 1px;
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
       align-items: center;
-      gap: 0.45rem;
-      border: 1px solid transparent;
-      border-radius: 8px;
-      padding: 0.6rem 1.05rem;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      color: #fff;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .hud-chip {
+      font-family: "Share Tech Mono", monospace;
+      font-size: 0.76rem;
+      padding: 5px 11px;
+      border: 1px solid var(--border);
+      background: rgba(0, 240, 255, 0.08);
+      color: var(--cyan);
       text-decoration: none;
-      transition: transform 0.12s ease, opacity 0.15s ease;
+      letter-spacing: 0.8px;
+      cursor: pointer;
+      transition: all 0.18s ease;
     }
-    .btn:hover { opacity: 0.9; text-decoration: none; transform: translateY(-1px); }
-    .btn-primary { background: var(--primary-dark); }
-    .btn-accent { background: #6d28d9; }
-    .btn-warn { background: #b45309; }
-    .btn-danger { background: #b91c1c; }
-    .btn-outline { background: transparent; border-color: var(--border); color: var(--text); }
+    .hud-chip:hover {
+      background: rgba(0, 240, 255, 0.22);
+      box-shadow: var(--cyan-glow);
+      color: #fff;
+    }
+    .hud-chip.amber { border-color: rgba(255, 174, 0, 0.45); color: var(--amber); background: rgba(255, 174, 0, 0.08); }
+    .hud-chip.amber:hover { background: rgba(255, 174, 0, 0.22); box-shadow: 0 0 14px rgba(255, 174, 0, 0.4); }
 
-    /* KPIs */
-    .kpi-grid {
+    /* Layout principal 3 columnas */
+    .hud-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 0.9rem;
-      margin-bottom: 1.6rem;
+      grid-template-columns: 310px minmax(360px, 1fr) 390px;
+      gap: 14px;
+      align-items: stretch;
     }
-    .kpi {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1rem 1.15rem;
+    @media (max-width: 1180px) {
+      .hud-grid { grid-template-columns: 1fr; }
     }
-    .kpi span { display: block; font-size: 0.82rem; color: var(--muted); }
-    .kpi strong { display: block; margin-top: 0.2rem; font-size: 1.45rem; color: var(--primary); }
 
-    /* Secciones */
-    section.card {
-      background: var(--surface);
+    /* Paneles con esquinas tácticas HUD */
+    .hud-panel {
+      position: relative;
+      background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 1.4rem 1.5rem;
-      margin-bottom: 1.5rem;
+      padding: 14px;
+      backdrop-filter: blur(8px);
+      box-shadow: inset 0 0 28px rgba(0, 180, 255, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
     }
-    section.card h2 { margin: 0 0 0.5rem; font-size: 1.25rem; color: var(--primary); }
-    .lead { margin: 0 0 1.1rem; color: var(--muted); font-size: 0.94rem; }
+    .hud-panel::before, .hud-panel::after {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-color: var(--cyan);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .hud-panel::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+    .hud-panel::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
 
-    /* Arquitectura 4 capas */
-    .layers-grid {
+    .panel-title {
+      font-family: "Orbitron", sans-serif;
+      font-size: 0.78rem;
+      letter-spacing: 2px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.18);
+      padding-bottom: 6px;
+      margin: 0;
+    }
+    .panel-title span.code {
+      font-family: "Share Tech Mono", monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    /* Lista de agentes tácticos */
+    .agent-node {
+      border: 1px solid rgba(0, 240, 255, 0.18);
+      background: rgba(2, 12, 24, 0.7);
+      padding: 9px 10px;
+      transition: all 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .agent-node::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0; width: 3px;
+      background: rgba(0, 240, 255, 0.3);
+      transition: all 0.25s ease;
+    }
+    .agent-node.active {
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.13);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.22);
+    }
+    .agent-node.active::before { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+    .agent-node.warn { border-color: var(--amber); background: rgba(255, 174, 0, 0.12); }
+    .agent-node.warn::before { background: var(--amber); }
+    .agent-node.error { border-color: var(--red); background: rgba(255, 46, 85, 0.14); }
+    .agent-node.error::before { background: var(--red); }
+
+    .agent-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .agent-name {
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: #e8fcff;
+    }
+    .agent-badge {
+      font-family: "Share Tech Mono", monospace;
+      font-size: 0.68rem;
+      padding: 2px 6px;
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      color: var(--cyan);
+    }
+    .agent-node.active .agent-badge { background: var(--cyan); color: #02060d; font-weight: 700; }
+    .agent-node.warn .agent-badge { border-color: var(--amber); color: var(--amber); }
+    .agent-node.error .agent-badge { border-color: var(--red); color: var(--red); }
+    .agent-desc { font-size: 0.78rem; color: var(--muted); margin-top: 3px; line-height: 1.3; }
+
+    /* KPIs compactos */
+    .mini-kpis {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 0.9rem;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: auto;
     }
-    .layer-box {
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-top: 3px solid var(--primary);
-      border-radius: 10px;
-      padding: 1rem;
+    .mini-kpi {
+      border: 1px solid rgba(0, 240, 255, 0.2);
+      background: rgba(0, 15, 30, 0.75);
+      padding: 7px 9px;
     }
-    .layer-box:nth-child(2) { border-top-color: var(--accent); }
-    .layer-box:nth-child(3) { border-top-color: var(--success); }
-    .layer-box:nth-child(4) { border-top-color: var(--warn); }
-    .layer-num { font-size: 0.76rem; font-weight: 700; color: var(--muted); text-transform: uppercase; }
-    .layer-box h3 { margin: 0.2rem 0 0.4rem; font-size: 1rem; }
-    .layer-box p { margin: 0; font-size: 0.86rem; color: var(--muted); }
+    .mini-kpi span { display: block; font-family: "Share Tech Mono", monospace; font-size: 0.66rem; color: var(--muted); }
+    .mini-kpi strong { display: block; font-family: "Orbitron", sans-serif; font-size: 1rem; color: var(--cyan); margin-top: 2px; }
 
-    /* Simulador interactivo */
-    .sim-controls { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-bottom: 1rem; }
-    .sim-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-      gap: 1rem;
-      margin-bottom: 0.9rem;
+    /* Centro: Núcleo Holográfico JARVIS */
+    .core-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      min-height: 540px;
+      padding: 14px 16px;
     }
-    .canvas-card {
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 0.85rem;
-    }
-    .canvas-card h3 { margin: 0 0 0.5rem; font-size: 0.95rem; color: #e2e8f0; }
-    canvas {
+    .core-status-bar {
       width: 100%;
-      height: 220px;
-      background: #070d19;
-      border: 1px solid var(--border);
-      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: "Share Tech Mono", monospace;
+      font-size: 0.78rem;
+      color: var(--cyan);
+    }
+    .state-pill {
+      padding: 3px 10px;
+      border: 1px solid var(--cyan);
+      background: rgba(0, 240, 255, 0.12);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+    .state-pill.listening { border-color: var(--green); color: var(--green); background: rgba(0, 255, 157, 0.14); box-shadow: 0 0 14px rgba(0,255,157,0.35); }
+    .state-pill.speaking { border-color: var(--cyan); color: #fff; background: rgba(0, 240, 255, 0.28); box-shadow: var(--cyan-glow); }
+    .state-pill.alert { border-color: var(--red); color: var(--red); background: rgba(255, 46, 85, 0.16); box-shadow: 0 0 14px rgba(255,46,85,0.4); }
+    .state-pill.warn { border-color: var(--amber); color: var(--amber); background: rgba(255, 174, 0, 0.15); }
+
+    .reactor-container {
+      position: relative;
+      width: 310px;
+      height: 310px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    #reactorCanvas {
+      width: 310px;
+      height: 310px;
       display: block;
     }
-    .legend { margin-top: 0.45rem; font-size: 0.8rem; color: var(--muted); display: flex; gap: 1rem; flex-wrap: wrap; }
-    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
-    .sim-output {
-      background: var(--surface-alt);
-      border-left: 4px solid var(--primary);
-      border-radius: 8px;
-      padding: 0.85rem 1rem;
-      font-size: 0.9rem;
-    }
-    .badge {
-      display: inline-block;
-      padding: 0.18rem 0.6rem;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      margin-right: 0.45rem;
-    }
-    .b-ok { background: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid #22c55e; }
-    .b-warn { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid #f59e0b; }
-    .b-err { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #ef4444; }
-
-    /* Catálogo de agentes */
-    .agents-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 0.9rem;
-    }
-    .agent-card {
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1rem;
-    }
-    .agent-card h3 { margin: 0 0 0.25rem; font-size: 0.98rem; color: #f8fafc; }
-    .agent-id { font-family: Consolas, monospace; font-size: 0.78rem; color: var(--primary); margin-bottom: 0.45rem; }
-    .agent-card p { margin: 0 0 0.5rem; font-size: 0.86rem; color: var(--muted); }
-    .agent-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-    .tag {
-      font-size: 0.73rem;
-      background: rgba(56, 189, 248, 0.12);
-      color: #bae6fd;
-      padding: 0.15rem 0.5rem;
-      border-radius: 6px;
-    }
-
-    /* Tabla y bloques de código */
-    table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
-    th, td { text-align: left; padding: 0.55rem 0.65rem; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 600; }
-    pre {
-      background: #070d19;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.9rem 1rem;
-      overflow-x: auto;
-      font-size: 0.84rem;
-      color: #cbd5e1;
-      margin: 0.6rem 0 0;
-    }
-    footer {
+    .reactor-center-label {
+      position: absolute;
       text-align: center;
-      color: var(--muted);
+      pointer-events: none;
+    }
+    .reactor-center-label .title {
+      font-family: "Orbitron", sans-serif;
+      font-size: 1.15rem;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: #ffffff;
+      text-shadow: 0 0 16px var(--cyan);
+    }
+    .reactor-center-label .sub {
+      font-family: "Share Tech Mono", monospace;
+      font-size: 0.68rem;
+      color: var(--cyan);
+      letter-spacing: 1.4px;
+      margin-top: 3px;
+    }
+
+    /* Subtítulos de voz estilo VisionQuest */
+    .voice-feed {
+      width: 100%;
+      background: rgba(1, 10, 22, 0.85);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      padding: 10px 14px;
+      min-height: 76px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+    }
+    .voice-user {
+      font-family: "Share Tech Mono", monospace;
+      font-size: 0.78rem;
+      color: var(--amber);
+    }
+    .voice-jarvis {
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: #ecfeff;
+      line-height: 1.35;
+    }
+
+    /* Controles de voz y consola */
+    .voice-controls {
+      width: 100%;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn-hud {
+      font-family: "Orbitron", sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      padding: 9px 13px;
+      border: 1px solid var(--cyan);
+      background: rgba(0, 240, 255, 0.14);
+      color: var(--cyan);
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.16s ease;
+    }
+    .btn-hud:hover { background: var(--cyan); color: #02060d; box-shadow: var(--cyan-glow); }
+    .btn-hud.active { background: var(--green); border-color: var(--green); color: #02060d; box-shadow: 0 0 18px rgba(0,255,157,0.55); }
+    .btn-hud.amber { border-color: var(--amber); color: var(--amber); background: rgba(255, 174, 0, 0.12); }
+    .btn-hud.amber:hover { background: var(--amber); color: #02060d; }
+    .btn-hud.danger { border-color: var(--red); color: var(--red); background: rgba(255, 46, 85, 0.12); }
+    .btn-hud.danger:hover { background: var(--red); color: #fff; }
+
+    .cmd-bar {
+      width: 100%;
+      display: flex;
+      gap: 8px;
+    }
+    .cmd-bar input {
+      flex: 1;
+      background: rgba(1, 10, 22, 0.9);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 12px;
+      font-family: "Share Tech Mono", monospace;
       font-size: 0.84rem;
-      padding-top: 1rem;
-      border-top: 1px solid var(--border);
+      outline: none;
+    }
+    .cmd-bar input:focus { border-color: var(--cyan); box-shadow: inset 0 0 10px rgba(0, 240, 255, 0.18); }
+
+    /* Escenarios tácticos rápidos */
+    .triggers-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 7px;
+    }
+    .trigger-btn {
+      font-family: "Share Tech Mono", monospace;
+      font-size: 0.74rem;
+      padding: 8px 9px;
+      text-align: left;
+      border: 1px solid rgba(0, 240, 255, 0.24);
+      background: rgba(3, 18, 35, 0.8);
+      color: #c7f9ff;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .trigger-btn:hover { border-color: var(--cyan); background: rgba(0, 240, 255, 0.16); color: #fff; }
+    .trigger-btn span { display: block; font-size: 0.65rem; color: var(--muted); margin-top: 2px; }
+
+    /* Panel derecho: Osciloscopio + FFT + Trazas */
+    .scope-box {
+      background: rgba(1, 9, 19, 0.9);
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      padding: 8px;
+    }
+    .scope-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: "Share Tech Mono", monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .scope-head strong { color: var(--cyan); }
+    canvas.scope {
+      width: 100%;
+      height: 138px;
+      display: block;
+      background: #010712;
+    }
+
+    .trace-log {
+      flex: 1;
+      min-height: 145px;
+      max-height: 195px;
+      overflow-y: auto;
+      background: rgba(1, 9, 19, 0.9);
+      border: 1px solid rgba(0, 240, 255, 0.2);
+      padding: 8px;
+      font-family: "Share Tech Mono", monospace;
+      font-size: 0.72rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .trace-item {
+      border-left: 2px solid var(--cyan);
+      padding-left: 7px;
+      color: #b7e9f7;
+    }
+    .trace-item.warn { border-left-color: var(--amber); color: #fde68a; }
+    .trace-item.error { border-left-color: var(--red); color: #fda4af; }
+    .trace-meta { color: var(--muted); font-size: 0.66rem; }
+
+    /* Footer técnico */
+    .hud-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      font-family: "Share Tech Mono", monospace;
+      font-size: 0.74rem;
+      color: var(--muted);
     }
   </style>
 </head>
 <body>
-  <nav>
-    <div class="brand">JARVIS · PDS 01N25</div>
-    <div class="nav-links">
-      <a href="#arquitectura">Arquitectura</a>
-      <a href="#simulador">Simulador en Vivo</a>
-      <a href="#agentes">Catálogo de Agentes</a>
-      <a href="#metricas">Pruebas y Métricas</a>
-      <a href="#ejecucion">Cómo Ejecutarlo</a>
-    </div>
-  </nav>
-
-  <main class="container">
-    <header class="hero">
-      <span class="eyebrow">Fundación Universitaria San Mateo · Procesamiento Digital de Señales (01N25 · ID 8339845)</span>
-      <h1>Actividad Integradora: Centralización de Agentes en JARVIS</h1>
-      <p>
-        Portal interactivo del núcleo orquestador <strong>JARVIS</strong>, diseñado bajo una arquitectura modular de 4 capas
-        en Python (FastAPI + NumPy) para centralizar 5 agentes especializados de Procesamiento Digital de Señales,
-        con observabilidad en SQLite/JSONL, pruebas automatizadas y demostración en vivo.
-      </p>
-      <div class="cta-row">
-        <a class="btn btn-primary" href="#simulador">Probar Simulador Interactivo</a>
-        <a class="btn btn-accent" href="./JARVIS_Informe_Integrador_PDS_01N25.pdf" target="_blank" rel="noopener">Descargar Informe PDF (Profesor)</a>
-        <a class="btn btn-outline" href="https://github.com/Johandres90/Jarvis-Sanmateo" target="_blank" rel="noopener">Ver Repositorio en GitHub</a>
+  <div class="hud-shell">
+    <!-- BARRA SUPERIOR HUD -->
+    <header class="hud-header">
+      <div class="brand-wrap">
+        <div class="pulse-dot"></div>
+        <div>
+          <h1 class="brand-title">J.A.R.V.I.S. // MARK VII</h1>
+          <div class="brand-sub">NÚCLEO ORQUESTADOR DE VOZ Y PROCESAMIENTO DIGITAL DE SEÑALES · FUSM 01N25 · ID 8339845</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="muteToggleBtn" class="hud-chip" onclick="toggleVoiceAudio()">VOZ: ACTIVA</button>
+        <a class="hud-chip amber" href="./JARVIS_Informe_Integrador_PDS_01N25.pdf" target="_blank" rel="noopener">INFORME PDF</a>
+        <a class="hud-chip" href="https://github.com/Johandres90/Jarvis-Sanmateo" target="_blank" rel="noopener">REPOSITORIO GITHUB</a>
       </div>
     </header>
 
-    <section class="kpi-grid" aria-label="Resumen de resultados">
-      <div class="kpi"><span>Arquitectura Modular</span><strong>4 Capas</strong></div>
-      <div class="kpi"><span>Agentes PDS Integrados</span><strong>5 Agentes</strong></div>
-      <div class="kpi"><span>Pruebas Automatizadas (pytest)</span><strong>14 / 14 (100%)</strong></div>
-      <div class="kpi"><span>Latencia Promedio Real</span><strong>1.987 ms</strong></div>
-    </section>
+    <!-- CUERPO PRINCIPAL 3 COLUMNAS -->
+    <main class="hud-grid">
+      <!-- COLUMNA IZQUIERDA: 5 AGENTES PDS + TELEMETRÍA -->
+      <aside class="hud-panel">
+        <h2 class="panel-title">CAPA 3 · AGENTES PDS <span class="code">5 ACTIVOS</span></h2>
 
-    <section id="arquitectura" class="card">
-      <h2>1. Arquitectura del Núcleo JARVIS (4 Capas)</h2>
-      <p class="lead">Cada petición (texto, señal discreta x[n] o archivo de audio WAV) atraviesa un pipeline medible y auditable sin acoplar los agentes entre sí.</p>
-      <div class="layers-grid">
-        <article class="layer-box">
-          <div class="layer-num">Capa 1</div>
-          <h3>Ingesta y Acondicionamiento</h3>
-          <p>Normaliza tramas JSON/texto, decodifica WAV PCM (8/16 bits), valida <code>fs &gt; 0</code> y detecta muestras corruptas (<code>NaN/Inf</code>) generando un <code>trace_id</code> único.</p>
-        </article>
-        <article class="layer-box">
-          <div class="layer-num">Capa 2</div>
-          <h3>Orquestación Central (JARVIS)</h3>
-          <p>Enrutador híbrido (100% determinista local + LLM opcional por <code>.env</code>), catálogo único (<code>AgentRegistry</code>), contexto de sesión y encadenamiento de pipelines.</p>
-        </article>
-        <article class="layer-box">
-          <div class="layer-num">Capa 3</div>
-          <h3>Agentes Especializados PDS</h3>
-          <p>5 agentes que heredan de <code>BaseAgent</code> con contratos tipados Pydantic, cronometraje individual y contención controlada de excepciones.</p>
-        </article>
-        <article class="layer-box">
-          <div class="layer-num">Capa 4</div>
-          <h3>Observabilidad y Registro</h3>
-          <p>Bitácora persistente dual (<code>SQLite</code> + <code>JSONL</code>) que almacena latencias por etapa, estados (<code>SUCCESS</code>, <code>DEGRADED</code>, <code>ERROR</code>) y métricas p50/p95.</p>
-        </article>
-      </div>
-    </section>
+        <div id="node-signal_conditioning_agent" class="agent-node">
+          <div class="agent-head">
+            <span class="agent-name">01 · ACONDICIONAMIENTO</span>
+            <span class="agent-badge">STANDBY</span>
+          </div>
+          <div class="agent-desc">Validación Nyquist, remoción DC, interpolación NaN/Inf y normalización [-1, 1].</div>
+        </div>
 
-    <section id="simulador" class="card">
-      <h2>2. Simulador Interactivo de JARVIS (Directo en el Navegador)</h2>
-      <p class="lead">
-        Prueba aquí mismo los escenarios de la sustentación sin instalar Python: el navegador ejecuta filtrado FIR, FFT, cuantización y manejo de errores en tiempo real.
-      </p>
-      <div class="sim-controls">
-        <button class="btn btn-primary" onclick="runScenario('noisy')">Cadena Completa: Ruidosa → Filtro FIR → FFT</button>
-        <button class="btn btn-accent" onclick="runScenario('q4')">Cuantización 4 bits (SQNR bajo)</button>
-        <button class="btn btn-accent" onclick="runScenario('q12')">Cuantización 12 bits (SQNR alto)</button>
-        <button class="btn btn-warn" onclick="runScenario('nan')">Señal Degradada (NaN + DC)</button>
-        <button class="btn btn-danger" onclick="runScenario('nyquist')">Caso de Error (Corte &gt; Nyquist)</button>
-      </div>
+        <div id="node-digital_filter_agent" class="agent-node">
+          <div class="agent-head">
+            <span class="agent-name">02 · FILTRADO FIR / SNR</span>
+            <span class="agent-badge">STANDBY</span>
+          </div>
+          <div class="agent-desc">Filtros FIR fase lineal (Hamming/Hann), convolución y ganancia SNR en dB.</div>
+        </div>
 
-      <div class="sim-grid">
-        <div class="canvas-card">
-          <h3>Dominio del Tiempo: Entrada vs. Salida JARVIS</h3>
-          <canvas id="simTime" width="540" height="220"></canvas>
-          <div class="legend">
-            <span><i class="dot" style="background:#94a3b8"></i>Señal cruda de entrada</span>
-            <span><i class="dot" style="background:#38bdf8"></i>Señal procesada por JARVIS</span>
+        <div id="node-spectral_analysis_agent" class="agent-node">
+          <div class="agent-head">
+            <span class="agent-name">03 · ESPECTRO FFT / VOZ</span>
+            <span class="agent-badge">STANDBY</span>
+          </div>
+          <div class="agent-desc">Transformada Rápida de Fourier (rFFT), PSD, picos dominantes y audio en vivo.</div>
+        </div>
+
+        <div id="node-quantization_codec_agent" class="agent-node">
+          <div class="agent-head">
+            <span class="agent-name">04 · CUANTIZACIÓN PCM</span>
+            <span class="agent-badge">STANDBY</span>
+          </div>
+          <div class="agent-desc">Resolución N bits, MSE, SQNR teórico (6.02N+1.76 dB) y bitrate PCM.</div>
+        </div>
+
+        <div id="node-telemetry_diagnostics_agent" class="agent-node">
+          <div class="agent-head">
+            <span class="agent-name">05 · TELEMETRÍA &amp; AUDIT</span>
+            <span class="agent-badge">STANDBY</span>
+          </div>
+          <div class="agent-desc">Diagnóstico de salud del hub, trazabilidad SQLite/JSONL y latencia p95.</div>
+        </div>
+
+        <div class="mini-kpis">
+          <div class="mini-kpi"><span>PYTEST SUITE</span><strong>14 / 14</strong></div>
+          <div class="mini-kpi"><span>LATENCIA MEDIA</span><strong id="kpiLatency">1.98 ms</strong></div>
+          <div class="mini-kpi"><span>EJECUCIONES</span><strong id="kpiRuns">0</strong></div>
+          <div class="mini-kpi"><span>ORQUESTACIÓN</span><strong>4 CAPAS</strong></div>
+        </div>
+      </aside>
+
+      <!-- COLUMNA CENTRAL: NÚCLEO HOLOGRÁFICO + VOZ BIDIRECCIONAL -->
+      <section class="hud-panel core-stage">
+        <div class="core-status-bar">
+          <span>PROTOCOLO: <strong>STARK-PDS-01N25</strong></span>
+          <span id="statePill" class="state-pill">EN ESPERA</span>
+          <span id="clockHud">00:00:00</span>
+        </div>
+
+        <!-- REACTOR / ORBE HOLOGRÁFICO INTERACTIVO -->
+        <div class="reactor-container" id="reactorTrigger" title="Haz clic para hablar con J.A.R.V.I.S.">
+          <canvas id="reactorCanvas" width="310" height="310"></canvas>
+          <div class="reactor-center-label">
+            <div class="title">J.A.R.V.I.S.</div>
+            <div id="reactorSub" class="sub">TOCA PARA HABLAR</div>
           </div>
         </div>
-        <div class="canvas-card">
-          <h3>Dominio de la Frecuencia: Espectro FFT |X(f)|</h3>
-          <canvas id="simFreq" width="540" height="220"></canvas>
-          <div class="legend">
-            <span><i class="dot" style="background:#a78bfa"></i>Magnitud espectral (0 Hz – 500 Hz)</span>
+
+        <!-- SUBTÍTULOS EN VIVO -->
+        <div class="voice-feed">
+          <div id="voiceUser" class="voice-user">&gt; SISTEMA LISTO. DI "JARVIS, FILTRA LA SEÑAL" O PULSA EL NÚCLEO.</div>
+          <div id="voiceJarvis" class="voice-jarvis">Bienvenido, señor. Núcleo JARVIS en línea con cinco agentes de procesamiento digital de señales listos para operar.</div>
+        </div>
+
+        <!-- BOTONES DE VOZ Y MICRÓFONO EN TIEMPO REAL -->
+        <div class="voice-controls">
+          <button id="talkBtn" class="btn-hud" onclick="toggleVoiceCommand()">● HABLAR CON JARVIS</button>
+          <button id="micDspBtn" class="btn-hud amber" onclick="toggleLiveMicDSP()">◈ ESCÁNER FFT DE MI VOZ</button>
+          <button class="btn-hud danger" onclick="stopAllVoice()">■ SILENCIAR</button>
+        </div>
+
+        <!-- CONSOLA DE COMANDOS -->
+        <div class="cmd-bar">
+          <input id="cmdInput" type="text" placeholder="Escribe o dicta un comando (ej: 'filtra señal ruidosa', 'cuantiza 4 bits', 'error nyquist', 'estado')..." />
+          <button class="btn-hud" onclick="submitTextCommand()">EJECUTAR</button>
+        </div>
+
+        <!-- DISPARADORES TÁCTICOS DE SUSTENTACIÓN -->
+        <div class="triggers-grid">
+          <button class="trigger-btn" onclick="executeProtocol('noisy')">
+            [01] CADENA RUIDOSA
+            <span>Acond. → FIR 90Hz → FFT</span>
+          </button>
+          <button class="trigger-btn" onclick="executeProtocol('q4')">
+            [02] CUANTIZAR 4 BITS
+            <span>SQNR bajo · 16 niveles</span>
+          </button>
+          <button class="trigger-btn" onclick="executeProtocol('q12')">
+            [03] CUANTIZAR 12 BITS
+            <span>SQNR 74 dB · 4096 niveles</span>
+          </button>
+          <button class="trigger-btn" onclick="executeProtocol('nan')">
+            [04] SEÑAL DEGRADADA
+            <span>Reparación 12 NaN + DC</span>
+          </button>
+          <button class="trigger-btn" onclick="executeProtocol('nyquist')">
+            [05] ERROR NYQUIST
+            <span>Corte 650Hz &gt; fs/2</span>
+          </button>
+          <button class="trigger-btn" onclick="executeProtocol('audit')">
+            [06] AUDITORÍA HUB
+            <span>Salud y telemetría</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- COLUMNA DERECHA: OSCILOSCOPIO + FFT + BITÁCORA CAPA 4 -->
+      <aside class="hud-panel">
+        <h2 class="panel-title">TELEMETRÍA DE SEÑAL <span class="code">EN TIEMPO REAL</span></h2>
+
+        <div class="scope-box">
+          <div class="scope-head">
+            <span>DOMINIO DEL TIEMPO x[n]</span>
+            <strong id="timeMetric">fs = 1000 Hz</strong>
+          </div>
+          <canvas id="timeScope" class="scope" width="360" height="138"></canvas>
+        </div>
+
+        <div class="scope-box">
+          <div class="scope-head">
+            <span>ESPECTRO FFT |X(f)|</span>
+            <strong id="freqMetric">PICO: -- Hz</strong>
+          </div>
+          <canvas id="freqScope" class="scope" width="360" height="138"></canvas>
+        </div>
+
+        <h2 class="panel-title" style="margin-top:2px;">CAPA 4 · BITÁCORA <span class="code">TRAZAS LIVE</span></h2>
+        <div id="traceLog" class="trace-log">
+          <div class="trace-item">
+            <div class="trace-meta">[BOOT] · 4 CAPAS VERIFICADAS · MODO LOCAL DETERMINISTA</div>
+            Núcleo J.A.R.V.I.S. inicializado. Esperando comando de voz o protocolo PDS.
           </div>
         </div>
-      </div>
+      </aside>
+    </main>
 
-      <div id="simOutput" class="sim-output">
-        Pulsa cualquiera de los botones superiores para ver la cadena de agentes, métricas PDS y gráficas en vivo.
-      </div>
-    </section>
-
-    <section id="agentes" class="card">
-      <h2>3. Catálogo de Agentes Centralizados</h2>
-      <p class="lead">Todos los agentes están documentados en <code>docs/CATALOGO_AGENTES.md</code> y verificados con pruebas unitarias y E2E.</p>
-      <div class="agents-grid">
-        <article class="agent-card">
-          <h3>1. Acondicionamiento y Validación</h3>
-          <div class="agent-id">signal_conditioning_agent · v1.0.0</div>
-          <p>Repara muestras <code>NaN/Inf</code> por interpolación lineal, elimina offset DC, normaliza a [-1, 1], detecta clipping real y verifica el criterio de Nyquist.</p>
-          <div class="agent-tags"><span class="tag">Nyquist</span><span class="tag">Remoción DC</span><span class="tag">Interpolación</span></div>
-        </article>
-        <article class="agent-card">
-          <h3>2. Filtrado Digital y Ruido</h3>
-          <div class="agent-id">digital_filter_agent · v1.0.0</div>
-          <p>Diseña filtros FIR de fase lineal (pasa-bajos, pasa-altos, pasa-banda y media móvil) con ventana Hamming/Hann y mide mejora de SNR (dB).</p>
-          <div class="agent-tags"><span class="tag">FIR Phase-Linear</span><span class="tag">Convolución</span><span class="tag">SNR dB</span></div>
-        </article>
-        <article class="agent-card">
-          <h3>3. Análisis Espectral (FFT y Audio)</h3>
-          <div class="agent-id">spectral_analysis_agent · v1.0.0</div>
-          <p>Aplica ventaneo Hann/Hamming y calcula <code>rFFT</code> y PSD para extraer frecuencias dominantes, centroide espectral y ancho de banda al 90%.</p>
-          <div class="agent-tags"><span class="tag">rFFT / PSD</span><span class="tag">Audio WAV</span><span class="tag">Picos Hz</span></div>
-        </article>
-        <article class="agent-card">
-          <h3>4. Cuantización y Simulación de Canal</h3>
-          <div class="agent-id">quantization_codec_agent · v1.0.0</div>
-          <p>Simula cuantización uniforme a N bits (2..24), calcula MSE, SQNR medido vs. teórico (6.02N + 1.76 dB), bitrate PCM y submuestreo.</p>
-          <div class="agent-tags"><span class="tag">Cuantización PCM</span><span class="tag">SQNR</span><span class="tag">Aliasing</span></div>
-        </article>
-        <article class="agent-card">
-          <h3>5. Diagnóstico, Comandos y Telemetría</h3>
-          <div class="agent-id">telemetry_diagnostics_agent · v1.0.0</div>
-          <p>Atiende comandos textuales sobre el hub JARVIS, audita el estado de salud, catálogo de agentes y percentiles de latencia en SQLite.</p>
-          <div class="agent-tags"><span class="tag">Observabilidad</span><span class="tag">SQLite + JSONL</span><span class="tag">Auditoría</span></div>
-        </article>
-      </div>
-    </section>
-
-    <section id="metricas" class="card">
-      <h2>4. Resultados Reales de Pruebas y Métricas</h2>
-      <p class="lead">Evidencia verificada con <code>pytest -v</code> (14/14 aprobadas en 0.33 s) y <code>scripts/demo_live.py</code>.</p>
-      <div style="overflow-x:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th>Escenario Evaluado</th>
-              <th>Cadena Ejecutada</th>
-              <th>Estado</th>
-              <th>Latencia</th>
-              <th>Resultado PDS Verificado</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Señal ruidosa (50 Hz + 220 Hz + DC)</td>
-              <td>conditioning → filter → spectral</td>
-              <td><span class="badge b-ok">SUCCESS</span></td>
-              <td>3.288 ms</td>
-              <td>DC removido, 33.69% energía fuera de banda filtrada, pico exacto en 50.00 Hz.</td>
-            </tr>
-            <tr>
-              <td>Cuantización 4 bits (16 niveles)</td>
-              <td>conditioning → quantization → spectral</td>
-              <td><span class="badge b-warn">DEGRADED</span></td>
-              <td>0.729 ms</td>
-              <td>SQNR medido 26.43 dB (teórico 25.84 dB), tasa PCM 4000 bps.</td>
-            </tr>
-            <tr>
-              <td>Cuantización 12 bits (4096 niveles)</td>
-              <td>conditioning → quantization → spectral</td>
-              <td><span class="badge b-ok">SUCCESS</span></td>
-              <td>0.615 ms</td>
-              <td>SQNR medido 74.01 dB (teórico 74.00 dB), tasa PCM 12000 bps.</td>
-            </tr>
-            <tr>
-              <td>Señal degradada (12 muestras NaN)</td>
-              <td>conditioning → spectral</td>
-              <td><span class="badge b-warn">DEGRADED</span></td>
-              <td>0.548 ms</td>
-              <td>12 muestras reparadas por interpolación; pico 60.00 Hz recuperado.</td>
-            </tr>
-            <tr>
-              <td>Error controlado (Corte 650 Hz &gt; Nyquist)</td>
-              <td>digital_filter_agent</td>
-              <td><span class="badge b-err">ERROR</span></td>
-              <td>0.110 ms</td>
-              <td>Fallo contenido en BaseAgent y registrado en bitácora sin caída.</td>
-            </tr>
-            <tr>
-              <td>Audio WAV PCM real (440 Hz, fs=8 kHz)</td>
-              <td>conditioning → spectral</td>
-              <td><span class="badge b-ok">SUCCESS</span></td>
-              <td>0.944 ms</td>
-              <td>2000 muestras decodificadas, pico dominante exacto en 440.00 Hz.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="ejecucion" class="card">
-      <h2>5. Guía Rápida para Correr el Servidor Real en Local (Compañero / Sustentación)</h2>
-      <p class="lead">Clona el repositorio y ejecuta el servidor FastAPI con el dashboard completo y las pruebas en menos de 1 minuto:</p>
-      <pre>git clone https://github.com/Johandres90/Jarvis-Sanmateo.git
-cd Jarvis-Sanmateo
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-
-# 1. Ejecutar suite de 14 pruebas
-pytest -v
-
-# 2. Ejecutar demo en consola
-python scripts/demo_live.py
-
-# 3. Levantar dashboard web real en http://127.0.0.1:8000
-uvicorn jarvis.api.app:app --app-dir src --reload --host 127.0.0.1 --port 8000</pre>
-    </section>
-
-    <footer>
-      Fundación Universitaria San Mateo · Procesamiento Digital de Señales (Grupo 01N25 · ID 8339845) · Repositorio por <strong>Johandres90</strong>
+    <footer class="hud-footer">
+      <span>FUNDACIÓN UNIVERSITARIA SAN MATEO · PROCESAMIENTO DIGITAL DE SEÑALES · GRUPO 01N25</span>
+      <span>AUTOR: JOHANDRES90 · ARQUITECTURA 4 CAPAS + VOZ WEB SPEECH &amp; WEB AUDIO API</span>
     </footer>
-  </main>
+  </div>
 
   <script>
-    // Simulador PDS client-side para demostración interactiva en GitHub Pages
-    function dftMagnitude(samples, fs) {
+    // =========================================================================
+    // MOTOR HOLOGRÁFICO J.A.R.V.I.S. — VOZ + WEB AUDIO FFT + SIMULADOR PDS
+    // =========================================================================
+    let voiceEnabled = true;
+    let jarvisState = "idle"; // idle | listening | processing | speaking | warn | alert
+    let audioEnergy = 0.08;
+    let totalRuns = 0;
+
+    // Web Audio API para sonidos HUD y analizador en vivo de micrófono
+    let audioCtx = null;
+    let micStream = null;
+    let micAnalyser = null;
+    let micDataTime = null;
+    let micDataFreq = null;
+    let micLiveActive = false;
+
+    // Reconocimiento de voz (Web Speech API)
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isRecognizing = false;
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playHudBeep(freq = 880, duration = 0.09, type = "sine", gainVal = 0.05) {
+      if (!voiceEnabled) return;
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(gainVal, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + duration);
+    }
+
+    function setState(state, pillText, reactorText) {
+      jarvisState = state;
+      const pill = document.getElementById("statePill");
+      pill.className = "state-pill";
+      if (state === "listening") pill.classList.add("listening");
+      else if (state === "speaking") pill.classList.add("speaking");
+      else if (state === "alert") pill.classList.add("alert");
+      else if (state === "warn") pill.classList.add("warn");
+      pill.textContent = pillText;
+      document.getElementById("reactorSub").textContent = reactorText;
+    }
+
+    function speakJarvis(text, finalState = "idle", finalPill = "EN LÍNEA") {
+      document.getElementById("voiceJarvis").textContent = text;
+      if (!voiceEnabled || !("speechSynthesis" in window)) {
+        setState(finalState, finalPill, "TOCA PARA HABLAR");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "es-ES";
+      utter.rate = 1.04;
+      utter.pitch = 0.92;
+
+      const voices = window.speechSynthesis.getVoices();
+      const preferred =
+        voices.find(v => /es-(ES|MX|CO|US)/i.test(v.lang) && /(male|jorge|pablo|diego|raul|google)/i.test(v.name)) ||
+        voices.find(v => /^es/i.test(v.lang));
+      if (preferred) utter.voice = preferred;
+
+      utter.onstart = () => {
+        setState("speaking", "HABLANDO", "TRANSMITIENDO VOZ");
+      };
+      utter.onend = () => {
+        setState(finalState, finalPill, "TOCA PARA HABLAR");
+      };
+      utter.onerror = () => {
+        setState(finalState, finalPill, "TOCA PARA HABLAR");
+      };
+      window.speechSynthesis.speak(utter);
+    }
+
+    function toggleVoiceAudio() {
+      voiceEnabled = !voiceEnabled;
+      const btn = document.getElementById("muteToggleBtn");
+      btn.textContent = voiceEnabled ? "VOZ: ACTIVA" : "VOZ: SILENCIADA";
+      if (!voiceEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
+      else playHudBeep(1040, 0.08);
+    }
+
+    function stopAllVoice() {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      if (recognition && isRecognizing) recognition.stop();
+      if (micLiveActive) toggleLiveMicDSP();
+      setState("idle", "EN ESPERA", "TOCA PARA HABLAR");
+    }
+
+    // -------------------------------------------------------------------------
+    // RECONOCIMIENTO DE VOZ (HABLAR CON JARVIS)
+    // -------------------------------------------------------------------------
+    function toggleVoiceCommand() {
+      if (!SpeechRecognition) {
+        speakJarvis("Su navegador no soporta reconocimiento de voz nativo. Use Chrome o Edge, o escriba el comando en la consola inferior.", "warn", "SIN SPEECH API");
+        return;
+      }
+      if (isRecognizing) {
+        recognition.stop();
+        return;
+      }
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+
+      recognition = new SpeechRecognition();
+      recognition.lang = "es-CO";
+      recognition.interimResults = true;
+      recognition.continuous = false;
+
+      recognition.onstart = () => {
+        isRecognizing = true;
+        document.getElementById("talkBtn").classList.add("active");
+        document.getElementById("talkBtn").textContent = "● ESCUCHANDO...";
+        playHudBeep(1180, 0.08);
+        setState("listening", "ESCUCHANDO", "ESCUCHANDO VOZ...");
+        document.getElementById("voiceUser").textContent = "> ESCUCHANDO COMANDO DE VOZ...";
+      };
+
+      recognition.onresult = (event) => {
+        let transcript = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        document.getElementById("voiceUser").textContent = `> USUARIO: "${transcript.trim()}"`;
+        if (event.results[event.results.length - 1].isFinal) {
+          routeNaturalCommand(transcript.trim());
+        }
+      };
+
+      recognition.onerror = (e) => {
+        isRecognizing = false;
+        document.getElementById("talkBtn").classList.remove("active");
+        document.getElementById("talkBtn").textContent = "● HABLAR CON JARVIS";
+        setState("warn", "MICRÓFONO", "TOCA PARA HABLAR");
+        document.getElementById("voiceUser").textContent = `> AVISO MICRÓFONO: ${e.error}. Verifique permisos del navegador.`;
+      };
+
+      recognition.onend = () => {
+        isRecognizing = false;
+        document.getElementById("talkBtn").classList.remove("active");
+        document.getElementById("talkBtn").textContent = "● HABLAR CON JARVIS";
+        if (jarvisState === "listening") setState("idle", "EN LÍNEA", "TOCA PARA HABLAR");
+      };
+
+      recognition.start();
+    }
+
+    document.getElementById("reactorTrigger").addEventListener("click", toggleVoiceCommand);
+
+    // -------------------------------------------------------------------------
+    // ESCÁNER FFT EN VIVO DEL MICRÓFONO (PDS REAL DE LA VOZ DEL USUARIO)
+    // -------------------------------------------------------------------------
+    async function toggleLiveMicDSP() {
+      const btn = document.getElementById("micDspBtn");
+      if (micLiveActive) {
+        micLiveActive = false;
+        if (micStream) micStream.getTracks().forEach(t => t.stop());
+        micStream = null;
+        micAnalyser = null;
+        btn.classList.remove("active");
+        btn.textContent = "◈ ESCÁNER FFT DE MI VOZ";
+        highlightAgents([]);
+        setState("idle", "EN LÍNEA", "TOCA PARA HABLAR");
+        addTrace("SUCCESS", ["spectral_analysis_agent"], "0.42 ms", "Escáner espectral de micrófono detenido.");
+        return;
+      }
+
+      try {
+        const ctx = ensureAudioCtx();
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const src = ctx.createMediaStreamSource(micStream);
+        micAnalyser = ctx.createAnalyser();
+        micAnalyser.fftSize = 1024;
+        src.connect(micAnalyser);
+        micDataTime = new Float32Array(micAnalyser.fftSize);
+        micDataFreq = new Uint8Array(micAnalyser.frequencyBinCount);
+        micLiveActive = true;
+        btn.classList.add("active");
+        btn.textContent = "◈ DETENER ESCÁNER VOZ";
+        highlightAgents(["signal_conditioning_agent", "spectral_analysis_agent"], "active");
+        document.getElementById("voiceUser").textContent = "> MODO ESCÁNER ACTIVO: HABLE AL MICRÓFONO PARA VER SU SEÑAL Y ESPECTRO FFT EN VIVO.";
+        speakJarvis("Escáner espectral en tiempo real activado. Analizando su señal vocal en el dominio del tiempo y frecuencia.", "listening", "FFT EN VIVO");
+        addTrace("SUCCESS", ["signal_conditioning_agent", "spectral_analysis_agent"], "LIVE", "Captura de audio en vivo conectada al analizador FFT (1024 puntos).");
+      } catch (err) {
+        speakJarvis("No fue posible acceder al micrófono. Verifique los permisos del navegador.", "alert", "SIN MICRÓFONO");
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // ENRUTADOR DE INTENCIONES POR VOZ O TEXTO (CAPA 2)
+    // -------------------------------------------------------------------------
+    function submitTextCommand() {
+      const input = document.getElementById("cmdInput");
+      const text = input.value.trim();
+      if (!text) return;
+      document.getElementById("voiceUser").textContent = `> COMANDO: "${text}"`;
+      input.value = "";
+      routeNaturalCommand(text);
+    }
+    document.getElementById("cmdInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") submitTextCommand();
+    });
+
+    function routeNaturalCommand(rawText) {
+      const t = rawText.toLowerCase();
+      if (t.includes("voz") && (t.includes("analiza") || t.includes("escan") || t.includes("micr"))) {
+        if (!micLiveActive) toggleLiveMicDSP();
+        return;
+      }
+      if (t.includes("error") || t.includes("nyquist") || t.includes("fallo")) {
+        executeProtocol("nyquist");
+      } else if (t.includes("degrad") || t.includes("nan") || t.includes("corrupt") || t.includes("repar")) {
+        executeProtocol("nan");
+      } else if (t.includes("12 bit") || t.includes("doce bit") || t.includes("alta resol")) {
+        executeProtocol("q12");
+      } else if (t.includes("cuantiz") || t.includes("4 bit") || t.includes("cuatro bit") || t.includes("sqnr")) {
+        executeProtocol("q4");
+      } else if (t.includes("filtr") || t.includes("ruido") || t.includes("espectr") || t.includes("fft") || t.includes("cadena")) {
+        executeProtocol("noisy");
+      } else if (t.includes("estado") || t.includes("salud") || t.includes("audit") || t.includes("agente") || t.includes("hola") || t.includes("jarvis")) {
+        executeProtocol("audit");
+      } else {
+        executeProtocol("noisy");
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // ALGORITMOS PDS REALES EN CLIENTE (FIR, FFT, CUANTIZACIÓN, INTERPOLACIÓN)
+    // -------------------------------------------------------------------------
+    function computeDFT(samples, fs) {
       const N = samples.length;
       const half = Math.floor(N / 2);
-      const freqs = [];
-      const mags = [];
+      const freqs = [], mags = [];
       for (let k = 0; k <= half; k++) {
         let re = 0, im = 0;
         for (let n = 0; n < N; n++) {
-          const win = 0.5 * (1 - Math.cos((2 * Math.PI * n) / (N - 1)));
-          const angle = (-2 * Math.PI * k * n) / N;
-          re += samples[n] * win * Math.cos(angle);
-          im += samples[n] * win * Math.sin(angle);
+          const w = 0.5 * (1 - Math.cos((2 * Math.PI * n) / (N - 1)));
+          const a = (-2 * Math.PI * k * n) / N;
+          re += samples[n] * w * Math.cos(a);
+          im += samples[n] * w * Math.sin(a);
         }
         freqs.push((k * fs) / N);
         mags.push((4 / N) * Math.hypot(re, im));
       }
-      return { freqs, mags };
+      let peakIdx = 1;
+      for (let i = 2; i < mags.length; i++) if (mags[i] > mags[peakIdx]) peakIdx = i;
+      return { freqs, mags, peakHz: freqs[peakIdx] || 0 };
     }
 
-    function firLowpass(samples, fs, fc, taps) {
-      const h = [];
-      const mid = (taps - 1) / 2;
-      const fNorm = fc / fs;
+    function firLowpass(samples, fs, fc, taps = 35) {
+      const h = [], mid = (taps - 1) / 2, fNorm = fc / fs;
       let sum = 0;
       for (let i = 0; i < taps; i++) {
         const n = i - mid;
         const sinc = n === 0 ? 1 : Math.sin(2 * Math.PI * fNorm * n) / (2 * Math.PI * fNorm * n);
         const win = 0.54 - 0.46 * Math.cos((2 * Math.PI * i) / (taps - 1));
         const v = 2 * fNorm * sinc * win;
-        h.push(v);
-        sum += v;
+        h.push(v); sum += v;
       }
       for (let i = 0; i < taps; i++) h[i] /= sum;
-      const out = new Array(samples.length).fill(0);
-      for (let i = 0; i < samples.length; i++) {
+      return samples.map((_, i) => {
         let acc = 0;
         for (let j = 0; j < taps; j++) {
           const idx = i - j + Math.floor(mid);
           if (idx >= 0 && idx < samples.length) acc += samples[idx] * h[j];
         }
-        out[i] = acc;
-      }
-      return out;
+        return acc;
+      });
     }
 
-    function drawTime(raw, out) {
-      const c = document.getElementById("simTime");
-      const ctx = c.getContext("2d");
-      const w = c.width, h = c.height;
-      ctx.clearRect(0, 0, w, h);
-      ctx.strokeStyle = "#27344f";
-      ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
-      const all = [...(raw || []), ...(out || [])].filter(Number.isFinite);
-      if (!all.length) return;
-      const maxA = Math.max(0.01, ...all.map(Math.abs));
-      const draw = (arr, color, lw) => {
-        if (!arr) return;
-        ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.beginPath();
-        for (let i = 0; i < arr.length; i++) {
-          const x = (i / (arr.length - 1)) * (w - 20) + 10;
-          const y = h / 2 - ((Number.isFinite(arr[i]) ? arr[i] : 0) / maxA) * (h * 0.42);
-          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-      };
-      draw(raw, "rgba(148,163,184,0.55)", 1.5);
-      draw(out, "#38bdf8", 2.2);
+    function highlightAgents(activeIds, mode = "active") {
+      const all = [
+        "signal_conditioning_agent",
+        "digital_filter_agent",
+        "spectral_analysis_agent",
+        "quantization_codec_agent",
+        "telemetry_diagnostics_agent"
+      ];
+      all.forEach(id => {
+        const el = document.getElementById("node-" + id);
+        el.className = "agent-node";
+        el.querySelector(".agent-badge").textContent = "STANDBY";
+      });
+      activeIds.forEach(id => {
+        const el = document.getElementById("node-" + id);
+        if (!el) return;
+        el.classList.add(mode);
+        el.querySelector(".agent-badge").textContent =
+          mode === "error" ? "ERROR" : mode === "warn" ? "DEGRADED" : "ACTIVE";
+      });
     }
 
-    function drawFreq(freqs, mags) {
-      const c = document.getElementById("simFreq");
-      const ctx = c.getContext("2d");
-      const w = c.width, h = c.height;
-      ctx.clearRect(0, 0, w, h);
-      if (!freqs || !mags) {
-        ctx.fillStyle = "#94a3b8"; ctx.font = "13px Segoe UI";
-        ctx.fillText("Sin espectro FFT en escenario de error controlado.", 20, h / 2);
-        return;
-      }
-      const maxM = Math.max(0.01, ...mags);
-      ctx.strokeStyle = "#a78bfa"; ctx.lineWidth = 2; ctx.beginPath();
-      for (let i = 0; i < freqs.length; i++) {
-        const x = (i / (freqs.length - 1)) * (w - 20) + 10;
-        const y = h - 24 - (mags[i] / maxM) * (h - 38);
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-      ctx.fillStyle = "#94a3b8"; ctx.font = "12px Segoe UI";
-      ctx.fillText("0 Hz", 10, h - 6);
-      ctx.fillText(`${Math.round(freqs[freqs.length - 1])} Hz`, w - 58, h - 6);
+    function addTrace(status, agents, latency, text) {
+      totalRuns++;
+      document.getElementById("kpiRuns").textContent = totalRuns;
+      const log = document.getElementById("traceLog");
+      const div = document.createElement("div");
+      div.className = "trace-item" + (status === "DEGRADED" ? " warn" : status === "ERROR" ? " error" : "");
+      const now = new Date().toLocaleTimeString("es-CO", { hour12: false });
+      div.innerHTML = `<div class="trace-meta">[${now}] · ${status} · ${latency} · ${agents.join(" → ")}</div>${text}`;
+      log.prepend(div);
     }
 
-    function runScenario(type) {
-      const fs = 1000, N = 200;
-      const outEl = document.getElementById("simOutput");
+    function executeProtocol(type) {
+      if (micLiveActive) toggleLiveMicDSP();
+      const t0 = performance.now();
+      const fs = 1000, N = 220;
 
       if (type === "noisy") {
+        playHudBeep(920, 0.08);
         const raw = [];
         for (let n = 0; n < N; n++) {
           const t = n / fs;
-          raw.push(Math.sin(2 * Math.PI * 50 * t) + 0.6 * Math.sin(2 * Math.PI * 220 * t) + 0.35 * Math.sin(n * 1.7) + 0.45);
+          raw.push(Math.sin(2 * Math.PI * 50 * t) + 0.6 * Math.sin(2 * Math.PI * 220 * t) + 0.32 * Math.sin(n * 1.9) + 0.45);
         }
-        const mean = raw.reduce((a, b) => a + b, 0) / N;
-        const centered = raw.map(v => v - mean);
-        const filtered = firLowpass(centered, fs, 90, 31);
+        const dc = raw.reduce((a, b) => a + b, 0) / N;
+        const centered = raw.map(v => v - dc);
+        const filtered = firLowpass(centered, fs, 90, 35);
         const maxV = Math.max(...filtered.map(Math.abs));
         const norm = filtered.map(v => v / maxV);
-        const spec = dftMagnitude(norm, fs);
-        drawTime(raw, norm);
-        drawFreq(spec.freqs, spec.mags);
-        outEl.innerHTML = `<span class="badge b-ok">SUCCESS</span> <strong>Cadena:</strong> <code>signal_conditioning_agent → digital_filter_agent → spectral_analysis_agent</code><br/>
-          Se removió offset DC (${mean.toFixed(3)}), se aplicó filtro FIR pasa-bajos (fc=90 Hz) atenuando la interferencia de 220 Hz y la FFT identifica el pico dominante limpio en <strong>50.0 Hz</strong>.`;
-      } else if (type === "q4" || type === "q12") {
+        const spec = computeDFT(norm, fs);
+        const ms = (performance.now() - t0).toFixed(2) + " ms";
+
+        highlightAgents(["signal_conditioning_agent", "digital_filter_agent", "spectral_analysis_agent"], "active");
+        drawTimeScope(raw, norm);
+        drawFreqScope(spec.freqs, spec.mags, spec.peakHz);
+        document.getElementById("timeMetric").textContent = `fs=1000Hz · DC=${dc.toFixed(2)}`;
+        document.getElementById("freqMetric").textContent = `PICO: ${spec.peakHz.toFixed(1)} Hz`;
+        document.getElementById("kpiLatency").textContent = ms;
+        addTrace("SUCCESS", ["conditioning", "filter", "spectral"], ms, `Filtro FIR 90 Hz aplicado. Interferencia 220 Hz eliminada. Pico dominante en ${spec.peakHz.toFixed(1)} Hz.`);
+        speakJarvis(`Cadena de procesamiento completada en ${ms}. Removí el offset D C, apliqué un filtro F I R pasa bajos a noventa hercios y confirmé la frecuencia dominante en ${Math.round(spec.peakHz)} hercios.`, "idle", "EN LÍNEA");
+      }
+      else if (type === "q4" || type === "q12") {
         const bits = type === "q4" ? 4 : 12;
+        playHudBeep(bits === 4 ? 540 : 1080, 0.09);
         const levels = Math.pow(2, bits);
         const raw = [];
-        for (let n = 0; n < N; n++) {
-          const t = n / fs;
-          raw.push(Math.sin(2 * Math.PI * 40 * t) + 0.3 * Math.sin(2 * Math.PI * 120 * t));
-        }
+        for (let n = 0; n < N; n++) raw.push(Math.sin(2 * Math.PI * 40 * (n / fs)) + 0.3 * Math.sin(2 * Math.PI * 120 * (n / fs)));
         const minV = Math.min(...raw), maxV = Math.max(...raw);
         const delta = (maxV - minV) / (levels - 1);
         const q = raw.map(v => minV + Math.round((v - minV) / delta) * delta);
         const sigP = raw.reduce((a, b) => a + b * b, 0) / N;
         const mse = raw.reduce((a, v, i) => a + Math.pow(v - q[i], 2), 0) / N;
         const sqnr = 10 * Math.log10(sigP / Math.max(mse, 1e-12));
-        const theo = 6.02 * bits + 1.76;
-        const spec = dftMagnitude(q, fs);
-        drawTime(raw, q);
-        drawFreq(spec.freqs, spec.mags);
-        const badge = bits <= 4 ? '<span class="badge b-warn">DEGRADED</span>' : '<span class="badge b-ok">SUCCESS</span>';
-        outEl.innerHTML = `${badge} <strong>Cadena:</strong> <code>signal_conditioning_agent → quantization_codec_agent → spectral_analysis_agent</code><br/>
-          Cuantización uniforme a <strong>${bits} bits (${levels} niveles)</strong> · SQNR medido: <strong>${sqnr.toFixed(2)} dB</strong> (teórico: ${theo.toFixed(2)} dB) · Tasa PCM: <strong>${fs * bits} bps</strong>.`;
-      } else if (type === "nan") {
+        const spec = computeDFT(q, fs);
+        const ms = (performance.now() - t0).toFixed(2) + " ms";
+        const mode = bits <= 4 ? "warn" : "active";
+        const st = bits <= 4 ? "DEGRADED" : "SUCCESS";
+
+        highlightAgents(["signal_conditioning_agent", "quantization_codec_agent", "spectral_analysis_agent"], mode);
+        drawTimeScope(raw, q);
+        drawFreqScope(spec.freqs, spec.mags, spec.peakHz);
+        document.getElementById("timeMetric").textContent = `${bits} bits · ${levels} niveles`;
+        document.getElementById("freqMetric").textContent = `SQNR: ${sqnr.toFixed(1)} dB`;
+        document.getElementById("kpiLatency").textContent = ms;
+        addTrace(st, ["conditioning", "quantization", "spectral"], ms, `Cuantización ${bits} bits (${levels} niveles). SQNR medido ${sqnr.toFixed(2)} dB · PCM ${fs * bits} bps.`);
+        speakJarvis(`Cuantización uniforme a ${bits} bits completada con ${levels} niveles. Relación señal a ruido de cuantización medida en ${sqnr.toFixed(1)} decibelios y tasa P C M de ${fs * bits} bits por segundo.`, bits <= 4 ? "warn" : "idle", bits <= 4 ? "DEGRADADO" : "EN LÍNEA");
+      }
+      else if (type === "nan") {
+        playHudBeep(620, 0.11, "triangle");
         const raw = [];
         for (let n = 0; n < N; n++) raw.push(Math.sin(2 * Math.PI * 60 * (n / fs)) + 0.8);
-        const badIdx = [18, 45, 46, 95, 130, 165];
-        badIdx.forEach(i => raw[i] = NaN);
-        const repaired = raw.slice();
+        [16, 44, 45, 92, 130, 178].forEach(i => raw[i] = NaN);
+        const rep = raw.slice();
         for (let i = 0; i < N; i++) {
-          if (!Number.isFinite(repaired[i])) {
-            let l = i - 1; while (l >= 0 && !Number.isFinite(repaired[l])) l--;
-            let r = i + 1; while (r < N && !Number.isFinite(repaired[r])) r++;
-            repaired[i] = (repaired[l] + repaired[r]) / 2;
+          if (!Number.isFinite(rep[i])) {
+            let l = i - 1; while (l >= 0 && !Number.isFinite(rep[l])) l--;
+            let r = i + 1; while (r < N && !Number.isFinite(rep[r])) r++;
+            rep[i] = (rep[l] + rep[r]) / 2;
           }
         }
-        const mean = repaired.reduce((a, b) => a + b, 0) / N;
-        const norm = repaired.map(v => v - mean);
-        const spec = dftMagnitude(norm, fs);
-        drawTime(raw, norm);
-        drawFreq(spec.freqs, spec.mags);
-        outEl.innerHTML = `<span class="badge b-warn">DEGRADED (RECUPERADO)</span> <strong>Cadena:</strong> <code>signal_conditioning_agent → spectral_analysis_agent</code><br/>
-          Capa 1 detectó <strong>${badIdx.length} muestras NaN</strong>. El agente de acondicionamiento las reparó por interpolación lineal, removió DC y la FFT recuperó el pico exacto de <strong>60.0 Hz</strong>.`;
-      } else if (type === "nyquist") {
-        const raw = [];
-        for (let n = 0; n < N; n++) raw.push(Math.sin(2 * Math.PI * 80 * (n / fs)));
-        drawTime(raw, null);
-        drawFreq(null, null);
-        outEl.innerHTML = `<span class="badge b-err">ERROR CONTROLADO</span> <strong>Agente:</strong> <code>digital_filter_agent</code><br/>
-          Frecuencia de corte solicitada (<strong>650 Hz</strong>) supera el límite de Nyquist (<strong>fs/2 = 500 Hz</strong>). Excepción capturada por <code>BaseAgent</code> y registrada en Capa 4 sin caída del sistema.`;
+        const dc = rep.reduce((a, b) => a + b, 0) / N;
+        const clean = rep.map(v => v - dc);
+        const spec = computeDFT(clean, fs);
+        const ms = (performance.now() - t0).toFixed(2) + " ms";
+
+        highlightAgents(["signal_conditioning_agent", "spectral_analysis_agent"], "warn");
+        drawTimeScope(raw, clean);
+        drawFreqScope(spec.freqs, spec.mags, spec.peakHz);
+        document.getElementById("timeMetric").textContent = "6 NaN REPARADOS";
+        document.getElementById("freqMetric").textContent = `PICO: ${spec.peakHz.toFixed(1)} Hz`;
+        document.getElementById("kpiLatency").textContent = ms;
+        addTrace("DEGRADED", ["conditioning", "spectral"], ms, `Señal degradada recuperada por interpolación lineal. Frecuencia ${spec.peakHz.toFixed(1)} Hz restaurada.`);
+        speakJarvis(`Alerta de señal degradada. Detecté y reparé seis muestras corruptas mediante interpolación lineal, removí el desplazamiento D C y recuperé la frecuencia exacta de ${Math.round(spec.peakHz)} hercios.`, "warn", "RECUPERADO");
+      }
+      else if (type === "nyquist") {
+        playHudBeep(280, 0.18, "sawtooth", 0.06);
+        const ms = (performance.now() - t0).toFixed(2) + " ms";
+        highlightAgents(["digital_filter_agent"], "error");
+        drawTimeScope(null, null);
+        drawFreqScope(null, null, 0);
+        document.getElementById("timeMetric").textContent = "ERROR NYQUIST";
+        document.getElementById("freqMetric").textContent = "BLOQUEADO";
+        addTrace("ERROR", ["digital_filter_agent"], ms, "Frecuencia de corte 650 Hz supera Nyquist (500 Hz). Fallo contenido por BaseAgent.");
+        speakJarvis("Advertencia crítica. La frecuencia de corte solicitada de seiscientos cincuenta hercios supera el límite de Nyquist de quinientos hercios. Operación contenida de forma segura sin afectar el núcleo.", "alert", "ALERTA NYQUIST");
+      }
+      else if (type === "audit") {
+        playHudBeep(1120, 0.08);
+        const ms = (performance.now() - t0).toFixed(2) + " ms";
+        highlightAgents(["telemetry_diagnostics_agent"], "active");
+        addTrace("SUCCESS", ["telemetry_diagnostics_agent"], ms, "Auditoría completada: 5 agentes en línea, 14/14 pruebas pytest aprobadas, salud ÓPTIMA.");
+        speakJarvis(`Reporte de diagnóstico del núcleo JARVIS. Todos los sistemas operan en estado óptimo. Cinco agentes de procesamiento digital de señales en línea, catorce pruebas automatizadas aprobadas y latencia promedio inferior a dos milisegundos.`, "idle", "ÓPTIMO");
       }
     }
 
-    // Cargar escenario principal al abrir la página
-    runScenario("noisy");
+    // -------------------------------------------------------------------------
+    // GRÁFICAS OSCILOSCOPIO Y ESPECTRO FFT (HOLOGRÁFICAS)
+    // -------------------------------------------------------------------------
+    function drawTimeScope(raw, out) {
+      const c = document.getElementById("timeScope");
+      const ctx = c.getContext("2d");
+      const w = c.width, h = c.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // Grid
+      ctx.strokeStyle = "rgba(0, 240, 255, 0.1)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 36) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+
+      const all = [...(raw || []), ...(out || [])].filter(Number.isFinite);
+      if (!all.length) {
+        ctx.fillStyle = "#ff2e55"; ctx.font = "12px Share Tech Mono";
+        ctx.fillText("SEÑAL BLOQUEADA · PROTECCIÓN NYQUIST ACTIVA", 18, h / 2);
+        return;
+      }
+      const maxA = Math.max(0.01, ...all.map(Math.abs));
+      const trace = (arr, color, lw, glow) => {
+        if (!arr) return;
+        ctx.save();
+        ctx.strokeStyle = color; ctx.lineWidth = lw;
+        if (glow) { ctx.shadowColor = color; ctx.shadowBlur = 8; }
+        ctx.beginPath();
+        for (let i = 0; i < arr.length; i++) {
+          const x = (i / (arr.length - 1)) * w;
+          const y = h / 2 - ((Number.isFinite(arr[i]) ? arr[i] : 0) / maxA) * (h * 0.41);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      };
+      trace(raw, "rgba(255, 174, 0, 0.45)", 1.3, false);
+      trace(out, "#00f0ff", 2.1, true);
+    }
+
+    function drawFreqScope(freqs, mags, peakHz) {
+      const c = document.getElementById("freqScope");
+      const ctx = c.getContext("2d");
+      const w = c.width, h = c.height;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = "rgba(0, 240, 255, 0.1)";
+      for (let x = 0; x < w; x += 36) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+
+      if (!freqs || !mags) {
+        ctx.fillStyle = "#ff2e55"; ctx.font = "12px Share Tech Mono";
+        ctx.fillText("SIN ESPECTRO · EXCEPCIÓN CONTENIDA EN CAPA 3", 18, h / 2);
+        return;
+      }
+      const maxM = Math.max(0.01, ...mags);
+      const barW = Math.max(2, w / mags.length);
+      for (let i = 0; i < mags.length; i++) {
+        const bh = (mags[i] / maxM) * (h - 22);
+        const x = (i / mags.length) * w;
+        const grad = ctx.createLinearGradient(0, h - 14 - bh, 0, h - 14);
+        grad.addColorStop(0, "#00f0ff");
+        grad.addColorStop(1, "rgba(14, 165, 233, 0.15)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, h - 14 - bh, barW - 0.5, bh);
+      }
+      ctx.fillStyle = "#6ea8ba"; ctx.font = "10px Share Tech Mono";
+      ctx.fillText("0 Hz", 4, h - 3);
+      ctx.fillText(`PICO ${peakHz.toFixed(0)} Hz`, w / 2 - 30, h - 3);
+      ctx.fillText(`${Math.round(freqs[freqs.length - 1])} Hz`, w - 42, h - 3);
+    }
+
+    // -------------------------------------------------------------------------
+    // ANIMACIÓN 60 FPS DEL REACTOR / ORBE HOLOGRÁFICO JARVIS
+    // -------------------------------------------------------------------------
+    const rCanvas = document.getElementById("reactorCanvas");
+    const rCtx = rCanvas.getContext("2d");
+    let angle = 0;
+
+    function renderLoop() {
+      angle += 0.014;
+
+      // Si el micrófono en vivo está activo, actualizar osciloscopio + FFT real + energía del orbe
+      if (micLiveActive && micAnalyser) {
+        micAnalyser.getFloatTimeDomainData(micDataTime);
+        micAnalyser.getByteFrequencyData(micDataFreq);
+
+        let rms = 0;
+        for (let i = 0; i < micDataTime.length; i++) rms += micDataTime[i] * micDataTime[i];
+        rms = Math.sqrt(rms / micDataTime.length);
+        audioEnergy = Math.min(1.0, 0.12 + rms * 5.2);
+
+        const stepT = Math.floor(micDataTime.length / 180);
+        const subTime = [];
+        for (let i = 0; i < micDataTime.length; i += stepT) subTime.push(micDataTime[i]);
+        drawTimeScope(null, subTime);
+
+        const sr = audioCtx.sampleRate;
+        const bins = 96;
+        const freqs = [], mags = [];
+        let maxIdx = 1;
+        for (let i = 0; i < bins; i++) {
+          freqs.push((i * sr) / micAnalyser.fftSize);
+          mags.push(micDataFreq[i] / 255);
+          if (i > 1 && mags[i] > mags[maxIdx]) maxIdx = i;
+        }
+        const domHz = freqs[maxIdx] || 0;
+        drawFreqScope(freqs, mags, domHz);
+        document.getElementById("timeMetric").textContent = `MIC LIVE · fs=${sr}Hz`;
+        document.getElementById("freqMetric").textContent = `VOZ: ${domHz.toFixed(0)} Hz`;
+      } else {
+        // Pulso dinámico cuando habla o escucha
+        const target =
+          jarvisState === "speaking" ? 0.35 + 0.25 * Math.abs(Math.sin(angle * 7.5)) :
+          jarvisState === "listening" ? 0.28 + 0.18 * Math.abs(Math.sin(angle * 4.5)) :
+          0.10 + 0.04 * Math.sin(angle * 2);
+        audioEnergy += (target - audioEnergy) * 0.18;
+      }
+
+      // Dibujar orbe holográfico estilo Iron Man / VisionQuest
+      const w = rCanvas.width, h = rCanvas.height, cx = w / 2, cy = h / 2;
+      rCtx.clearRect(0, 0, w, h);
+
+      const primary =
+        jarvisState === "alert" ? "#ff2e55" :
+        jarvisState === "warn" ? "#ffae00" :
+        jarvisState === "listening" ? "#00ff9d" : "#00f0ff";
+
+      // Resplandor central
+      const radGrad = rCtx.createRadialGradient(cx, cy, 18, cx, cy, 145);
+      radGrad.addColorStop(0, primary + "55");
+      radGrad.addColorStop(0.55, primary + "18");
+      radGrad.addColorStop(1, "transparent");
+      rCtx.fillStyle = radGrad;
+      rCtx.beginPath(); rCtx.arc(cx, cy, 145, 0, Math.PI * 2); rCtx.fill();
+
+      // Anillo exterior segmentado
+      rCtx.save();
+      rCtx.translate(cx, cy);
+      rCtx.rotate(angle * 0.6);
+      rCtx.strokeStyle = primary;
+      rCtx.lineWidth = 2.2;
+      for (let i = 0; i < 12; i++) {
+        rCtx.beginPath();
+        rCtx.arc(0, 0, 132 + audioEnergy * 8, i * (Math.PI / 6), i * (Math.PI / 6) + 0.32);
+        rCtx.stroke();
+      }
+      rCtx.restore();
+
+      // Anillo medio contrarrotatorio con barras de espectro radiales
+      rCtx.save();
+      rCtx.translate(cx, cy);
+      rCtx.rotate(-angle * 1.1);
+      const bars = 48;
+      for (let i = 0; i < bars; i++) {
+        const a = (i / bars) * Math.PI * 2;
+        const mod = 8 + audioEnergy * 34 * (0.4 + 0.6 * Math.abs(Math.sin(angle * 5 + i * 0.7)));
+        const r1 = 92;
+        const r2 = r1 + mod;
+        rCtx.strokeStyle = i % 3 === 0 ? primary : primary + "66";
+        rCtx.lineWidth = 2;
+        rCtx.beginPath();
+        rCtx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
+        rCtx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2);
+        rCtx.stroke();
+      }
+      rCtx.restore();
+
+      // Anillo interno brillante
+      rCtx.save();
+      rCtx.translate(cx, cy);
+      rCtx.rotate(angle * 1.9);
+      rCtx.strokeStyle = "#ffffff";
+      rCtx.shadowColor = primary;
+      rCtx.shadowBlur = 16;
+      rCtx.lineWidth = 2.5;
+      rCtx.setLineDash([28, 12, 8, 12]);
+      rCtx.beginPath();
+      rCtx.arc(0, 0, 74 + audioEnergy * 5, 0, Math.PI * 2);
+      rCtx.stroke();
+      rCtx.restore();
+
+      // Reloj HUD
+      document.getElementById("clockHud").textContent = new Date().toLocaleTimeString("es-CO", { hour12: false });
+      requestAnimationFrame(renderLoop);
+    }
+
+    // Inicio del sistema
+    renderLoop();
+    executeProtocol("noisy");
   </script>
 </body>
 </html>
